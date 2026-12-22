@@ -14,7 +14,7 @@ close 1 "Fixed: \`images.unoptimized: true\` in \`next.config.ts\` for standalon
 
 close 9 "Fixed in \`2025a7b\`: EUR currency site-wide via \`siteConfig.currency\` and centralized \`formatCurrency()\`."
 
-close 11 "Fixed in \`73aaf61\`: \`Europe/Athens\` timezone via \`STUDIO_TIMEZONE\` and \`src/lib/timezone.ts\`."
+close 11 "Fixed in \`73aaf61\`: \`Asia/Nicosia\` timezone via \`STUDIO_TIMEZONE\` and \`src/lib/timezone.ts\`."
 
 close 12 "Fixed in \`73aaf61\`: \`validateBookableSlot()\` in \`src/lib/slot-booking.ts\` validates schedule, blocks, lead time, and capacity."
 
@@ -58,4 +58,6 @@ close 31 "Fixed in \`8ebf9d6\`: \`resolveBookingLeadHours()\` standardizes 2h de
 
 close 8 "Fixed: guest checkout — book/pay without login. \`POST /api/appointments\` accepts \`guestEmail\`/\`guestName\`; checkout collects contact details; \`/book\` goes straight to checkout."
 
-echo "Done. Remaining open: #2–#7 (payments/OAuth), #10 (deploy)."
+close 10 "Fixed: production is live at https://meti-pilates.com on the Hetzner VPS. See docs/HOSTING.md."
+
+echo "Done. Remaining open: #3 (Google OAuth). Stripe stays a future option; the studio currently pays in person."

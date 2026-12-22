@@ -1,7 +1,12 @@
 import { test, expect } from "@playwright/test";
 import { newApi, withSession, BASE_URL } from "../helpers/api";
 import { prisma } from "../helpers/db";
-import { createStudioInstructor, createClient, futureDate } from "../helpers/fixtures";
+import {
+  createStudioInstructor,
+  createClient,
+  firstAvailableScheduledAt,
+  e2eOnlinePaymentsEnabled,
+} from "../helpers/fixtures";
 import {
   E2E_SKIP_MP_CHECKOUT,
   MP_CHECKOUT_UNAVAILABLE,
@@ -18,7 +23,30 @@ async function waitForStatus(appointmentId: string, status: string, timeoutMs = 
   throw new Error(`Appointment ${appointmentId} never reached ${status}`);
 }
 
+test.describe("06 · Pay at the studio", () => {
+  test.skip(e2eOnlinePaymentsEnabled(), "Online payments enabled for this run");
+
+  test("booking without online payment confirms the appointment", async ({ request }) => {
+    const api = newApi(request);
+    const fixture = await createStudioInstructor(request);
+    const client = await createClient(request);
+
+    const res = await withSession(api, client.sessionToken).post("/api/appointments", {
+      instructorId: fixture.instructorId,
+      serviceId: fixture.serviceId,
+      scheduledAt: await firstAvailableScheduledAt(api, fixture, 3),
+    });
+    expect(res.status(), await res.text()).toBe(201);
+    const data = await res.json();
+    expect(data.paymentsEnabled).toBe(false);
+    expect(data.appointment.status).toBe("CONFIRMED");
+    expect(data.initPoint).toBeUndefined();
+  });
+});
+
 test.describe("06 · Mercado Pago sandbox purchase flow", () => {
+  test.skip(!e2eOnlinePaymentsEnabled(), "Online payments are off; pay at the studio");
+
   test("sandbox preference: valid initPoint and PENDING appointment with isTest", async ({ request }) => {
     const api = newApi(request);
     const fixture = await createStudioInstructor(request, { withMP: true, mpMode: "TEST" });
@@ -27,7 +55,7 @@ test.describe("06 · Mercado Pago sandbox purchase flow", () => {
     const res = await withSession(api, client.sessionToken).post("/api/appointments", {
       instructorId: fixture.instructorId,
       serviceId: fixture.serviceId,
-      scheduledAt: futureDate(3, 10, 0),
+      scheduledAt: await firstAvailableScheduledAt(api, fixture, 3),
       discountCents: 0,
     });
     expect(res.status(), await res.text()).toBe(201);
@@ -55,7 +83,7 @@ test.describe("06 · Mercado Pago sandbox purchase flow", () => {
     const res = await withSession(api, client.sessionToken).post("/api/appointments", {
       instructorId: fixture.instructorId,
       serviceId: fixture.serviceId,
-      scheduledAt: futureDate(3, 10, 0),
+      scheduledAt: await firstAvailableScheduledAt(api, fixture, 3),
       discountCents: 0,
     });
     expect(res.status(), await res.text()).toBe(201);
@@ -117,7 +145,7 @@ test.describe("06 · Mercado Pago sandbox purchase flow", () => {
     const res = await withSession(api, client.sessionToken).post("/api/appointments", {
       instructorId: fixture.instructorId,
       serviceId: fixture.serviceId,
-      scheduledAt: futureDate(5, 9, 0),
+      scheduledAt: await firstAvailableScheduledAt(api, fixture, 5),
       discountCents: 0,
     });
     expect(res.status(), await res.text()).toBe(201);
@@ -162,7 +190,7 @@ test.describe("06 · Mercado Pago sandbox purchase flow", () => {
     const res = await withSession(api, client.sessionToken).post("/api/appointments", {
       instructorId: fixture.instructorId,
       serviceId: fixture.serviceId,
-      scheduledAt: futureDate(5, 14, 0),
+      scheduledAt: await firstAvailableScheduledAt(api, fixture, 5),
       discountCents: 0,
     });
     const { appointment } = await res.json();
@@ -187,11 +215,11 @@ test.describe("06 · Mercado Pago sandbox purchase flow", () => {
     const res = await withSession(api, client.sessionToken).post("/api/appointments", {
       instructorId: fixture.instructorId,
       serviceId: fixture.serviceId,
-      scheduledAt: futureDate(3, 10, 0),
+      scheduledAt: await firstAvailableScheduledAt(api, fixture, 3),
       discountCents: 0,
     });
     expect(res.status()).toBe(400);
     const data = await res.json();
-    expect(data.error).toContain("Mercado Pago");
+    expect(data.error).toMatch(/Mercado Pago|payment credentials/i);
   });
 });

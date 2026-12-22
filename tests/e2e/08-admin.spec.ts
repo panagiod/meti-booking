@@ -6,16 +6,15 @@ import { createAdmin, createStudioInstructor } from "../helpers/fixtures";
 test.describe("08 · Admin panel", () => {
   test("initial setup: first admin only when no admins exist", async ({ request }) => {
     const api = newApi(request);
+    const { userId, sessionToken } = await signupClient(api);
 
-    const hasAdmins = await api.get(`${BASE_URL}/api/admin/setup`);
-    expect(hasAdmins.status()).toBe(200);
+    const hasAdmins = await withSession(api, sessionToken).get("/api/admin/setup");
+    expect(hasAdmins.status(), await hasAdmins.text()).toBe(200);
     const { hasAdmins: exists } = await hasAdmins.json();
 
     // Test DB is fresh: this test validates the bootstrap flow.
     // If a previous e2e admin remains, skip (flow already validated).
     test.skip(exists, "admins already exist in the test database");
-
-    const { userId, sessionToken } = await signupClient(api);
 
     const setup = await withSession(api, sessionToken).post("/api/admin/setup", {
       userId,

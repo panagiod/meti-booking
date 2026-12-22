@@ -30,7 +30,8 @@ This block is written and re-added by `next dev` — verify at `node_modules/nex
 
 ## Development workflow
 
-- PRs preferred; CI runs `pnpm test:unit` + `pnpm test:e2e`
+- PRs preferred; CI runs `pnpm test:unit` + `pnpm test:e2e` on pull requests and on `main`. Production deploy waits for those checks.
+- Online payments are off. Clients pay at the studio. Stripe is a future option.
 - Schema changes: `pnpm db:migrate` + update `demo-setup.ts`
 - After seed changes: `pnpm demo:setup`
 - Production: set `ENCRYPTION_KEY`, `STUDIO_TIMEZONE`, `CRON_SECRET`
@@ -114,5 +115,5 @@ Close fixed audit issues: `./scripts/close-resolved-issues.sh`
 - `bookingLeadHours` default is **2h**, admin-editable on Hours (`0` = no lead time) — use `resolveBookingLeadHours()`
 - Hardcoded fees — use **`GET /api/checkout/quote`**
 - `/api/advisors` needs auth — must be **public** for `/book`
-- Payments work — MP not configured on demo; Stripe planned
+- Online payments are off — clients pay at the studio; Stripe is a future option
 - External image URLs — use `/public/images/` or admin upload

@@ -2,8 +2,8 @@
 
 **Reformer pilates studio booking** — [meti-booking](https://github.com/panagiod/meti-booking) stack (Next.js 16, Prisma, better-auth).
 
-Book **reformer sessions** online: pick a date, time, sign in, pay.  
-**Greek by default** (`ΕΛ`), with optional English (`EN`).
+Book **reformer sessions** online: pick a date and time, then pay at the studio.  
+**Greek by default** (`ΕΛ`), with optional English (`EN`). Stripe is a future option; online checkout is off.
 
 > 📖 **Full reference:** [docs/PROJECT.md](docs/PROJECT.md) · **Admin:** [docs/ADMIN.md](docs/ADMIN.md) · **Hosting:** [docs/HOSTING.md](docs/HOSTING.md) · **Email:** [deploy/RESEND.md](deploy/RESEND.md)
 
@@ -21,7 +21,8 @@ Book **reformer sessions** online: pick a date, time, sign in, pay.
 | **Capacity** | 3 clients per time slot by default (admin Hours) |
 | **Currency** | EUR (€) |
 | **Timezone** | Asia/Nicosia (Cyprus) |
-| **Booking lead time** | 2 hours minimum (`resolveBookingLeadHours`) |
+| **Booking lead time** | 2 hours default, admin-editable on Hours (`0` = no lead time) |
+| **Payments** | Pay at the studio. Stripe is a future option; online checkout is off |
 | **Languages** | Greek default (`meti-lang`); EN optional. Noto Sans / GFS Didot |
 | **Local demo** | See [docs/DEMO.md](docs/DEMO.md) |
 
@@ -30,7 +31,6 @@ Book **reformer sessions** online: pick a date, time, sign in, pay.
 ## Quick start
 
 ```bash
-docker compose up -d
 cp .env.demo.example .env
 pnpm install
 pnpm demo:setup
@@ -48,7 +48,7 @@ Open [http://localhost:3000](http://localhost:3000) → **Book**.
 | **Overview** | [/admin](http://localhost:3000/admin) | This week’s board and today’s sessions |
 | **Bookings** | [/admin/bookings](http://localhost:3000/admin/bookings) | Upcoming sessions and free a slot |
 | **Clients** | [/admin/users](http://localhost:3000/admin/users) | Client names, phone, session dates |
-| **Hours** | [/admin/schedule](http://localhost:3000/admin/schedule) | Weekly open days, times, cancel window, places per class, booking window |
+| **Hours** | [/admin/schedule](http://localhost:3000/admin/schedule) | Weekly open days, times, cancel window, minimum notice, places per class, booking window |
 | **Closures** | [/admin/closures](http://localhost:3000/admin/closures) | Cyprus holidays and extra days off |
 | **Website** | [/admin/content](http://localhost:3000/admin/content) | Hero text, images, contact info |
 
@@ -84,7 +84,7 @@ Production backups live in a **private** ops repo. Public pointer: [deploy/OPS.m
 - better-auth
 - Tailwind 4 · `studio.css`
 - DB-backed CMS (`StudioContent` model)
-- Mercado Pago (optional; EUR checkout)
+- Pay at the studio (online checkout off; Stripe later)
 
 ---
 

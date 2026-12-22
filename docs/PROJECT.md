@@ -27,7 +27,7 @@
 | **Greek typography** | Noto Sans (body) + GFS Didot (headlines) when `lang="el"` |
 | **Greek dates** | Day + month uses genitive (`3 Σεπτεμβρίου`); month-only uses nominative (`Σεπτέμβριος 2026`) |
 | **Security** | Admin server guard, proxy middleware, MP token encryption |
-| **Payments** | Mercado Pago in code — **not on demo**; server-side checkout quotes |
+| **Payments** | Pay at the studio. Online checkout is off. Stripe is a future option |
 | **Legacy** | Meti advisory marketplace: `/services`, advisor/admin dashboards, LiveKit |
 
 ---
@@ -56,7 +56,7 @@
 | **Overview** | `/admin` | This week’s board and today’s session counts |
 | **Bookings** | `/admin/bookings` | Upcoming sessions, cancel/free a slot, **cancelled-session log** (last 100) |
 | **Clients** | `/admin/users` | Client list with phone and session dates |
-| **Hours** | `/admin/schedule` | Weekly open days/hours, lunch, gap, cancel window, places per class, booking window |
+| **Hours** | `/admin/schedule` | Weekly open days/hours, lunch, gap, cancel window, minimum notice, places per class, booking window |
 | **Closures** | `/admin/closures` | Cyprus holidays and extra days off |
 | **Website** | `/admin/content` | Hero copy EN/EL, SEO, images, name, address, email, price |
 
@@ -333,9 +333,9 @@ pnpm exec tsx scripts/reset-studio-schedule.ts   # Mon/Wed/Sat 14:00–17:00
 | Topic | Status |
 |-------|--------|
 | Google OAuth | ✅ Implemented — set real credentials (see `deploy/GOOGLE_OAUTH.md`) |
-| Payments | MP not configured on demo |
-| Stripe / Revolut | Issues #2–#7 |
-| Permanent hosting | #10 |
+| Payments | Pay at the studio; online checkout off |
+| Stripe | Future option (not in this phase) |
+| Permanent hosting | Live at `https://meti-pilates.com` |
 | Guest checkout | ✅ Done (`guest-user.ts`, checkout email form) |
 | Batch slots API | ✅ Done (`GET /api/slots/batch`) |
 | Admin UI Greek | ✅ Studio admin pages (`admin` keys in `el.ts`) |

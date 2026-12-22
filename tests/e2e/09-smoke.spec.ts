@@ -1,5 +1,5 @@
 import { test, expect } from "@playwright/test";
-import { createStudioInstructor, localDateStr } from "../helpers/fixtures";
+import { createStudioInstructor, studioDateStr } from "../helpers/fixtures";
 import { prisma } from "../helpers/db";
 import { parseLocalISO } from "../../src/lib/timezone";
 
@@ -8,7 +8,7 @@ test.describe("09 · Smoke: key page rendering", () => {
     const errors: string[] = [];
     page.on("pageerror", (e) => errors.push(e.message));
     await page.goto("/");
-    await expect(page.getByText("Meti").first()).toBeVisible();
+    await expect(page.getByRole("heading", { level: 1 })).toBeVisible();
     expect(errors).toEqual([]);
   });
 
@@ -34,22 +34,22 @@ test.describe("09 · Smoke: key page rendering", () => {
 
   test("checkout without booking data shows empty state", async ({ page }) => {
     await page.goto("/checkout");
-    await expect(page.locator('text="No booking data"')).toBeVisible();
+    await expect(
+      page.getByText(/No booking data|Δεν υπάρχουν στοιχεία κράτησης/)
+    ).toBeVisible();
   });
 
-  test("redirect shows the premium loading state", async ({ page }) => {
+  test("redirect sends a logged-out visitor to login", async ({ page }) => {
     await page.goto("/redirect");
-    await expect(page.locator('text="Welcome to Meti"')).toBeVisible();
-    await expect(page.locator('text="Verifying your session"')).toBeVisible();
+    await expect(page).toHaveURL(/\/login/);
+    await expect(page.locator("form")).toBeVisible();
   });
 
   test("slots: active schedule generates available slots and filters Sunday", async ({ request }) => {
     const fixture = await createStudioInstructor(request);
 
     // Find a future Monday
-    const d = new Date();
-    d.setDate(d.getDate() + ((8 - d.getDay()) % 7 || 7));
-    const dateStr = localDateStr(d);
+    const dateStr = studioDateStr(((8 - new Date().getDay()) % 7) || 7);
 
     const res = await request.get(
       `/api/slots?instructorId=${fixture.instructorId}&serviceId=${fixture.serviceId}&date=${dateStr}`
@@ -68,12 +68,16 @@ test.describe("09 · Smoke: key page rendering", () => {
   test("slots: existing appointment blocks the corresponding slot", async ({ request }) => {
     const fixture = await createStudioInstructor(request);
 
-    const d = new Date();
-    d.setDate(d.getDate() + ((8 - d.getDay()) % 7 || 7));
-    const dateStr = localDateStr(d);
+    const dateStr = studioDateStr(((8 - new Date().getDay()) % 7) || 7);
+
+    // Default capacity is 3, so fill the slot before expecting it to close.
+    await prisma.instructorProfile.update({
+      where: { id: fixture.instructorId },
+      data: { slotCapacity: 1 },
+    });
 
     // With a 15-min gap and 60-min duration, slots are every 75 min:
-    // 08:00, 09:15, 10:30... Use a real slot (09:15 Colombia time).
+    // 08:00, 09:15, 10:30... Use a real studio-local slot.
     const scheduledAt = parseLocalISO(`${dateStr}T09:15`)!;
 
     await prisma.appointment.create({

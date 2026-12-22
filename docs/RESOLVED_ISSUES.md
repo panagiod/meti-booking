@@ -8,7 +8,7 @@ Issues **#1, #8, #9, #11–#31** are fixed on `main`. Close them on GitHub with:
 
 Requires `gh auth login` with **issue write** access on `panagiod/meti-booking` (the Cursor cloud token cannot close issues).
 
-**Still open:** #2–#7 (payments/OAuth epic), #10 (permanent deploy).
+**Still open:** #3 (Google OAuth). Payments #2, #4–#7 stay open only as a **future Stripe** option; the studio currently pays in person. #10 is done: production is `https://meti-pilates.com`.
 
 ---
 
@@ -18,7 +18,7 @@ Requires `gh auth login` with **issue write** access on `panagiod/meti-booking` 
 |-------|---------|-------------------|
 | #1 | Image loading on tunnel/standalone | `next.config.ts` `images.unoptimized` |
 | #9 | EUR currency | `2025a7b` · `siteConfig.currency` |
-| #11 | Europe/Athens timezone | `73aaf61` · `timezone.ts` |
+| #11 | Asia/Nicosia timezone | `73aaf61` · `timezone.ts` |
 | #12 | Server slot validation | `73aaf61` · `slot-booking.ts` |
 | #13 | Bootstrap auth | `84cd32c` · `session-auth.ts` |
 | #14 | Payment verification | `84cd32c` · `payment-verify.ts` |
@@ -47,6 +47,5 @@ Requires `gh auth login` with **issue write** access on `panagiod/meti-booking` 
 
 | Issue | Title |
 |-------|-------|
-| #10 | Deploy to Vercel + permanent domain |
 | #3 | Google OAuth for production |
-| #2–#7 | Stripe / Revolut payments epic |
+| Stripe | Future option; not scheduled while the studio takes payment in person |
