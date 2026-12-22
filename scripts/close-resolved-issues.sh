@@ -60,4 +60,6 @@ close 8 "Fixed: guest checkout — book/pay without login. \`POST /api/appointme
 
 close 10 "Fixed: production is live at https://meti-pilates.com on the Hetzner VPS. See docs/HOSTING.md."
 
-echo "Done. Remaining open: #3 (Google OAuth). Stripe stays a future option; the studio currently pays in person."
+close 3 "Fixed: Google sign-in is configured on production. https://meti-pilates.com/login starts a real Google OAuth flow with callback https://meti-pilates.com/api/auth/callback/google."
+
+echo "Done. Remaining open: payments #2, #4–#7. Stripe stays a future option; the studio currently pays in person."
