@@ -9,5 +9,9 @@ pnpm exec prisma db push --schema .prisma/schema.build.prisma
 
 tsx scripts/seed-categories.ts
 
-pnpm exec next build
+# next/font/google downloads at build time; retry once if the runner cannot reach Google.
+if ! pnpm exec next build; then
+  echo "next build failed; retrying once"
+  pnpm exec next build
+fi
 pnpm exec next start -p 3100

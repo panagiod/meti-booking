@@ -32,13 +32,21 @@ describe("studio backup crypto", () => {
         execFileSync("sqlite3", [out, "SELECT name FROM studio;"], { encoding: "utf8" }).trim()
       ).toBe("MeTi");
 
-      expect(() =>
+      // AES-CBC with a wrong key usually fails padding, but OpenSSL can
+      // occasionally emit garbage and exit 0. Either outcome must not restore the DB.
+      let wrongKeyFailed = false;
+      try {
         bash(`
           set -e
           source "${ROOT}/deploy/backup-crypto.sh"
           meti_decrypt_file "${enc}" "${out}" "wrong-key"
-        `)
-      ).toThrow();
+        `);
+      } catch {
+        wrongKeyFailed = true;
+      }
+      if (!wrongKeyFailed) {
+        expect(readFileSync(out).equals(original)).toBe(false);
+      }
     } finally {
       rmSync(dir, { recursive: true, force: true });
     }
