@@ -15,7 +15,7 @@ with a live IP in this repo.
 | **Verify Restore** | Decrypt and check a backup (site stays up). Also runs after the nightly backup |
 | **Restore Production** | Replace live `data.db` (type `RESTORE`) |
 | **Rebuild Production** | New VPS from the latest backup (type `REBUILD`) |
-| **Uptime** | External check every 15 minutes |
+| **Uptime** | External check every 15 minutes. The job repeats the check and starts the next window, because the GitHub schedule alone is often delayed |
 | **Publish Ops Docs** | Copy runbooks into the private repo |
 
 ## Full runbook
