@@ -73,7 +73,7 @@ ops repo: `docs/RECOVERY.md` and `docs/OPS.md`. Public pointer:
 [deploy/OPS.md](deploy/OPS.md). Agent skill:
 [`.agents/skills/meti-backup-restore/SKILL.md`](.agents/skills/meti-backup-restore/SKILL.md).
 
-**Test without replacing live data:** Actions → **Backup Production**, then **Verify Restore**.
+**Test without replacing live data:** Actions → **Backup Production**, then **Verify Restore**. The nightly **Backup Production** schedule also runs **Verify Restore** on `latest` after the backup succeeds. That check does not replace live data.
 
 **Live dress rehearsal:** Actions → **Backup and Restore** → type `RESTORE`. Brief downtime. Rolls back if `/api/health` fails.
 

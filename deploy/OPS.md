@@ -11,8 +11,8 @@ with a live IP in this repo.
 
 | Action | Purpose |
 |--------|---------|
-| **Backup Production** | Write an encrypted copy now |
-| **Verify Restore** | Decrypt and check a backup (site stays up) |
+| **Backup Production** | Write an encrypted copy now. The nightly run then verifies `latest` |
+| **Verify Restore** | Decrypt and check a backup (site stays up). Also runs after the nightly backup |
 | **Restore Production** | Replace live `data.db` (type `RESTORE`) |
 | **Rebuild Production** | New VPS from the latest backup (type `REBUILD`) |
 | **Uptime** | External check every 15 minutes |
