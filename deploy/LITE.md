@@ -31,6 +31,8 @@ FORCE=1 ./deploy/init-env-lite.sh
 Internet → Caddy (native, HTTPS) → Node.js :3000 → SQLite file
 ```
 
+Caddy adds HSTS, `nosniff`, frame denial, and a referrer policy on every response. `deploy/deploy-lite.sh` rewrites `/etc/caddy/Caddyfile` from `deploy/setup-caddy-lite.sh`.
+
 - Database: `/var/lib/meti-booking/data.db`
 - Uploads: `public/uploads/studio/`
 - App process: `systemd` service `meti-booking`
