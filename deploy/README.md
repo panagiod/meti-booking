@@ -1,17 +1,19 @@
-# VPS production deploy (Hetzner)
+# Production deploy
 
-**Recommended stack:** native Node + Caddy + **SQLite** (~€5/month). See **[LITE.md](./LITE.md)**.
+Hetzner VPS, Node.js, Caddy, SQLite.
 
 | Doc | Contents |
 |-----|----------|
-| **[LITE.md](./LITE.md)** | Install, deploy, backup, restore |
-| **[CICD.md](./CICD.md)** | GitHub Actions → VPS auto-deploy |
-| **[HETZNER.md](./HETZNER.md)** | Domain, DNS, first VPS checklist |
-| **[RESEND.md](./RESEND.md)** | Booking emails |
-| **[GOOGLE_OAUTH.md](./GOOGLE_OAUTH.md)** | Google sign-in |
-| **[../docs/HOSTING.md](../docs/HOSTING.md)** | Hosting overview |
+| [HETZNER.md](./HETZNER.md) | First VPS, DNS, firewall |
+| [LITE.md](./LITE.md) | Install, deploy, update |
+| [CICD.md](./CICD.md) | GitHub Actions auto-deploy |
+| [OPS.md](./OPS.md) | Backup, restore, rebuild, uptime |
+| [GITHUB-SECRETS.md](./GITHUB-SECRETS.md) | Actions secret names |
+| [RESEND.md](./RESEND.md) | Booking emails |
+| [GOOGLE_OAUTH.md](./GOOGLE_OAUTH.md) | Google sign-in |
+| [../docs/HOSTING.md](../docs/HOSTING.md) | Hosting overview |
 
-## Quick deploy (lite)
+## First deploy
 
 ```bash
 git clone https://github.com/panagiod/meti-booking.git
@@ -20,22 +22,10 @@ chmod +x deploy/*.sh
 ./deploy/install-lite.sh
 FORCE=1 ./deploy/init-env-lite.sh yourdomain.com
 ./deploy/deploy-lite.sh
-./deploy/seed-lite.sh          # first time (ALLOW_DEMO_SEED=1 in .env)
 ./deploy/setup-cron.sh
-./deploy/setup-cicd.sh         # optional auto-deploy
+./deploy/setup-cicd.sh
 ```
 
-## Stack
-
 ```
-Internet → Caddy (HTTPS) → Node.js :3000 → SQLite (data.db)
+Internet → Caddy (HTTPS) → Node.js :3000 → SQLite
 ```
-
-| Script | Role |
-|--------|------|
-| `deploy-lite.sh` | Build + restart systemd app |
-| `init-env-lite.sh` | Generate `.env` with SQLite paths |
-| `backup-studio-data.sh` | Encrypted SQLite backup |
-| `restore-studio-data.sh` | Restore from encrypted backup |
-| `setup-cron.sh` | Booking maintenance + alerts |
-| `monitor-studio.sh` | Downtime / usage emails |

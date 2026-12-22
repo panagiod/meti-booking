@@ -292,20 +292,11 @@ sudo systemctl restart meti-booking
 
 ---
 
-## Vercel deploy (if not using Hetzner)
-
-1. Vercel project → **Settings** → **Environment Variables**.
-2. Add `RESEND_API_KEY`, `EMAIL_FROM`, `STUDIO_NOTIFICATION_EMAIL` for **Production**.
-3. **Redeploy** the project (env vars are baked in at build/runtime).
-
-See also [VERCEL.md](./VERCEL.md).
-
----
-
 ## Security
 
 - Treat `RESEND_API_KEY` like a password — never commit to git.
-- Do not add `RESEND_API_KEY` to GitHub Actions secrets (it belongs on the server `.env` only).
+- Put the key in the server `.env` for booking emails.
+- Also add `RESEND_API_KEY` as a GitHub Actions secret if **Uptime** should send downtime email. Actions cannot read the server `.env`.
 - Rotate the key in Resend if it is ever exposed.
 
 ---
@@ -315,6 +306,6 @@ See also [VERCEL.md](./VERCEL.md).
 | Doc | Purpose |
 |-----|---------|
 | [LITE.md](./LITE.md) | Hetzner lite deploy (your current setup) |
-| [HETZNER.md](./HETZNER.md) | Full VPS guide |
+| [HETZNER.md](./HETZNER.md) | First VPS setup |
 | [CICD.md](./CICD.md) | Auto-deploy from GitHub |
 | [env.production.example](./env.production.example) | All environment variables |

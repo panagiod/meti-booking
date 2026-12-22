@@ -1,33 +1,6 @@
-# MeTi Pilates — Local demo
+# Local demo
 
-Run the reformer booking app locally in ~5 minutes.
-
-> **Full reference:** [PROJECT.md](./PROJECT.md) · **Admin guide:** [ADMIN.md](./ADMIN.md)
-
----
-
-## What works
-
-| Feature | Demo |
-|---------|------|
-| Homepage + `/book` | ✅ |
-| Reformer-only · 3 per slot | ✅ |
-| Tue/Thu/Sat (default seed) | ✅ (admin can change) |
-| 8-week booking horizon | ✅ |
-| EUR pricing | ✅ |
-| Asia/Nicosia timezone | ✅ |
-| 2h booking lead time | ✅ |
-| Server pricing on /book | ✅ |
-| Greek by default + optional EN | ✅ |
-| Greek dates (genitive with a day) | ✅ e.g. 3 Σεπτεμβρίου |
-| Admin calendar (`/admin/schedule`) | ✅ |
-| Admin website CMS (`/admin/content`) | ✅ |
-| Email/password login | ✅ |
-| Google OAuth | ⚠️ needs real credentials |
-| Online checkout | ❌ off; clients pay at the studio. Stripe is a future option |
-| LiveKit video | ❌ legacy |
-
----
+Run the reformer booking app locally.
 
 ## Setup
 
@@ -40,99 +13,52 @@ pnpm dev
 
 Open [http://localhost:3000](http://localhost:3000).
 
-`demo:setup` seeds on **first run**: users, reformer service, **Tue/Thu 15:45–18:00, Sat 08:00–12:45** schedule, and **website content** (EN/EL copy + images).
-
-**Re-running `pnpm demo:setup` preserves** admin calendar, blocked dates, and website CMS changes.
-
-### Demo setup flags
+`demo:setup` seeds users, the reformer service, the Tue/Thu/Sat schedule, and website content on first run. Re-running it keeps admin calendar, closures, and CMS changes.
 
 | Flag | Effect |
 |------|--------|
-| `--reset` | Re-seed schedule + services to defaults (keeps CMS + blocked dates) |
+| `--reset` | Re-seed schedule + services (keeps CMS and closures) |
 | `--reset-content` | Reset website CMS to code defaults |
 
-```bash
-pnpm demo:setup -- --reset
-pnpm demo:setup -- --reset-content
-```
-
-### Production demo seed
-
-Blocked by default in production. To run intentionally:
-
-```bash
-ALLOW_DEMO_SEED=1 DEMO_PASSWORD="your-secure-password" pnpm demo:setup
-```
-
----
+Production seed is blocked unless `ALLOW_DEMO_SEED=1` and `DEMO_PASSWORD` are set.
 
 ## Demo accounts
 
-Password: **`Demo1234!`** (local default; override with `DEMO_PASSWORD` env)
+Password locally: `Demo1234!` (override with `DEMO_PASSWORD`).
 
-| Role | Email | Try |
+| Role | Email | Use |
 |------|-------|-----|
 | Client | `client@demo.meti-booking.local` | Book at `/book` |
-| Instructor | `instructor@meti-pilates.studio` | `/advisor` |
-| Admin | `admin@demo.meti-booking.local` | `/admin/schedule`, `/admin/content` |
+| Instructor | `tyrri_meropi@hotmail.com` | Studio instructor |
+| Admin | `admin@demo.meti-booking.local` | `/admin` |
 
----
+## What works locally
 
-## Suggested walkthrough
+Homepage, `/book`, guest checkout, email/password login, admin Hours/Closures/CMS, Greek default, EUR, Asia/Nicosia, 2 hour lead time. Online payments stay off. Google login needs real OAuth credentials.
 
-### Customer
+## Walkthrough
 
-1. Homepage — opens in **ΕΛ**; optional **EN**. Note Greek fonts and dates on `/book`
-2. **Book** — open days from admin calendar; "X θέσεις" on slots
-3. Login as client → checkout (payment unavailable without MP)
+1. Homepage opens in Greek. Optional English.
+2. Book a slot. Capacity shows remaining places.
+3. Checkout as guest. Pay at the studio.
+4. Sign in as admin. Change hours, add a closure, edit homepage copy, upload an image.
+5. Hard-refresh the homepage to see CMS changes.
 
-### Admin
-
-1. Login as admin → **Calendar** — change open days/hours, set lunch break, block a date
-2. **Website** — edit hero headline (EN + EL), upload a new hero image, save
-3. Open homepage in incognito — see your changes
-
----
-
-## Reset demo
-
-**Full wipe** (database volume):
+## Reset
 
 ```bash
-docker compose down -v
-docker compose up -d
+rm -f data.db data.db-journal
 pnpm demo:setup
 ```
 
-**Reset schedule/services only** (keep CMS and blocked dates):
-
-```bash
-pnpm demo:setup -- --reset
-```
-
-**Reset website CMS only:**
-
-```bash
-pnpm demo:setup -- --reset-content
-```
-
-**Reset schedule to Mon/Wed/Sat 2–5pm without full re-seed:**
-
-```bash
-pnpm exec tsx scripts/reset-studio-schedule.ts
-```
-
----
+Schedule only: `pnpm demo:setup -- --reset`  
+CMS only: `pnpm demo:setup -- --reset-content`
 
 ## Troubleshooting
 
 | Problem | Fix |
 |---------|-----|
-| DB connection refused | `docker compose ps` |
 | Auth errors | Check `BETTER_AUTH_SECRET` and URLs in `.env` |
-| `/book` shows "Something went wrong" | Ensure server is running; public APIs must not be blocked |
-| Images 404 after deploy | `images.unoptimized: true` in `next.config.ts` |
-| Image upload fails in prod | Set `BLOB_READ_WRITE_TOKEN` |
-| CMS not showing changes | Hard-refresh homepage; text needs **Save changes**, images save on upload |
+| `/book` fails | Public APIs must stay allowlisted in `src/proxy.ts` |
+| CMS text unchanged | Click **Save changes**; hard-refresh |
 | Old schedule | `pnpm demo:setup -- --reset` or edit `/admin/schedule` |
-| Greek months show genitive | Should be fixed — refresh; uses `date-locale.ts` |

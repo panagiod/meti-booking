@@ -51,7 +51,7 @@ Controls when customers can book on the public `/book` page. Holidays and extra 
 | Setting | Value |
 |---------|--------|
 | Open days | **Tuesday, Thursday, Saturday** (admin can change to any days) |
-| Hours | **Tue/Thu 15:45–18:00**, **Sat 08:00–12:45** (45 min classes) |
+| Hours | **Tue/Thu 15:45–18:45**, **Sat 08:00–13:30** (45 min classes; Saturday break 10:15–10:30) |
 
 ### What you can do
 
@@ -122,8 +122,8 @@ Editable per language:
 
 - Formats: JPEG, PNG, WebP (max 5MB)
 - **Local dev:** saved to `public/uploads/studio/`
-- **Hetzner VPS:** set `SELF_HOSTED=1` in `.env` — saves to persistent Docker volume (see [docs/HOSTING.md](./HOSTING.md))
-- **Vercel production:** requires `BLOB_READ_WRITE_TOKEN` (Vercel Blob); returns 503 without it
+- **Hetzner VPS:** set `SELF_HOSTED=1` in `.env` — saves on local disk (see [docs/HOSTING.md](./HOSTING.md))
+- **Vercel:** requires `BLOB_READ_WRITE_TOKEN`; production itself stays on the VPS
 - Click **Replace image** → file uploads immediately; click **Save changes** to persist URL in DB
 
 ### How it reaches the public site
@@ -206,5 +206,6 @@ pnpm demo:setup -- --reset-content
 
 ## Related
 
-- [PROJECT.md](./PROJECT.md) — full architecture
+- [PROJECT.md](./PROJECT.md) — architecture
 - [DEMO.md](./DEMO.md) — local setup
+- [HOSTING.md](./HOSTING.md) — production hosting

@@ -108,7 +108,7 @@ console.log("");
 
 if (failedRequired > 0) {
   console.error(`Failed: ${failedRequired} required variable(s) missing or invalid.`);
-  console.error("See deploy/VERCEL.md and .env.example");
+  console.error("See docs/HOSTING.md and .env.example");
   process.exit(1);
 }
 
