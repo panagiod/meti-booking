@@ -87,7 +87,7 @@ Do not `--force-reset` or cancel upcoming bookings. Do not commit plaintext `.en
 
 - **On the VPS every 15 min:** `deploy/monitor-studio.sh` emails `STUDIO_NOTIFICATION_EMAIL` for downtime (systemd, `/`, `/book`, `/api/health`) and high usage (disk 80%, RAM 88%, load 1.5× CPUs, next 14 days 95% of places full — time slots × people per slot). Debounced 6 hours; one recovery email. At 80% disk it also runs `deploy/prune-disk.sh --urgent` so logs and leftover backups cannot fill the volume.
 - **Disk caps:** journald 200M, `/var/log/meti-booking` logrotate, local SQLite backups kept to 7 raw / 30 encrypted (fewer if disk is already high). Off-server encrypted copies stay in the private ops repo (90 days + 1sts of month).
-- **From GitHub every 15 min:** Actions → **Uptime** hits the public site. This still runs if the VPS is dead. Email only if `RESEND_API_KEY` is a GitHub secret.
+- **From GitHub every 15 min:** Actions → **Uptime** hits the public site. This still runs if the VPS is dead. GitHub often delays the `*/15` schedule, so each Uptime job keeps checking every 15 minutes for about 5.5 hours and then starts the next job. The schedule only restarts that chain if it stops. Email only if `RESEND_API_KEY` is a GitHub secret.
 
 ## Demo
 
