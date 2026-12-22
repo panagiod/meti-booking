@@ -1,5 +1,5 @@
 import type { Metadata, Viewport } from "next";
-import { Cormorant_Garamond, DM_Sans, EB_Garamond, JetBrains_Mono, Noto_Sans } from "next/font/google";
+import localFont from "next/font/local";
 import { Toaster } from "sileo";
 import { CookieNotice } from "@/components/legal/cookie-notice";
 import { QueryProvider } from "@/components/providers/query-provider";
@@ -10,32 +10,43 @@ import { getSiteUrl, siteConfig } from "@/lib/site-config";
 import "./globals.css";
 import "@/styles/studio.css";
 
-const dmSans = DM_Sans({
+// Vendored so `next build` never fetches Google Fonts. Google sometimes
+// returns extensionless /l/font URLs, which Next 16.3 Turbopack cannot load.
+const dmSans = localFont({
+  src: "../fonts/dm-sans.woff2",
   variable: "--font-dm-sans",
-  subsets: ["latin"],
+  weight: "100 1000",
+  display: "swap",
 });
 
-const notoSans = Noto_Sans({
+const notoSans = localFont({
+  src: "../fonts/noto-sans.woff2",
   variable: "--font-noto-sans",
-  subsets: ["latin", "greek"],
-  weight: ["400", "500", "600"],
+  weight: "400 600",
+  display: "swap",
 });
 
-const cormorant = Cormorant_Garamond({
+const cormorant = localFont({
+  src: "../fonts/cormorant-garamond.woff2",
   variable: "--font-cormorant",
-  subsets: ["latin"],
-  weight: ["400", "500", "600"],
+  weight: "400 600",
+  display: "swap",
+  adjustFontFallback: "Times New Roman",
 });
 
-const ebGaramond = EB_Garamond({
+const ebGaramond = localFont({
+  src: "../fonts/eb-garamond.woff2",
   variable: "--font-eb-garamond",
-  subsets: ["latin", "greek"],
-  weight: ["400", "500", "600"],
+  weight: "400 600",
+  display: "swap",
+  adjustFontFallback: "Times New Roman",
 });
 
-const jetbrainsMono = JetBrains_Mono({
+const jetbrainsMono = localFont({
+  src: "../fonts/jetbrains-mono.woff2",
   variable: "--font-jetbrains",
-  subsets: ["latin"],
+  weight: "100 800",
+  display: "swap",
 });
 
 const siteUrl = getSiteUrl();
