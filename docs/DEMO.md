@@ -24,7 +24,7 @@ Run the reformer booking app locally in ~5 minutes.
 | Admin website CMS (`/admin/content`) | ✅ |
 | Email/password login | ✅ |
 | Google OAuth | ⚠️ needs real credentials |
-| Mercado Pago checkout | ❌ not configured |
+| Online checkout | ❌ off; clients pay at the studio. Stripe is a future option |
 | LiveKit video | ❌ legacy |
 
 ---
@@ -32,7 +32,6 @@ Run the reformer booking app locally in ~5 minutes.
 ## Setup
 
 ```bash
-docker compose up -d
 cp .env.demo.example .env
 pnpm install
 pnpm demo:setup
@@ -41,7 +40,7 @@ pnpm dev
 
 Open [http://localhost:3000](http://localhost:3000).
 
-`demo:setup` seeds on **first run**: users, reformer service, **Mon/Wed/Sat 14:00–17:00** schedule, and **website content** (EN/EL copy + images).
+`demo:setup` seeds on **first run**: users, reformer service, **Tue/Thu 15:45–18:00, Sat 08:00–12:45** schedule, and **website content** (EN/EL copy + images).
 
 **Re-running `pnpm demo:setup` preserves** admin calendar, blocked dates, and website CMS changes.
 

@@ -100,29 +100,17 @@ Without `RESEND_API_KEY`, bookings work but no emails are sent.
 
 ## Payments
 
-### Current (Mercado Pago)
+### Current: pay at the studio
 
-Checkout uses **Mercado Pago Checkout Pro** per instructor (non-custodial). Currency: **EUR**. Not configured on demo.
+Online checkout is **off**. Clients book a reformer session and pay at the studio. `PAYMENTS_ENABLED` stays unset/`0` in production.
 
-1. Instructor logs in: `instructor@meti-pilates.studio` / `Demo1234!`
-2. **Advisor → Mercado Pago** — add Public Key + Access Token (encrypted at rest via `ENCRYPTION_KEY`)
-3. Set `APP_URL` to public domain
-4. Set `ENCRYPTION_KEY` in production (`openssl rand -base64 32`)
-5. Webhook: `https://your-domain.com/api/webhooks/mercadopago`
+Pricing is still computed server-side via `GET /api/checkout/quote`. Currency: **EUR**.
 
-Pricing is computed server-side via `GET /api/checkout/quote` — client cannot override discounts.
+Mercado Pago code remains in the repo but is not used for the studio.
 
-Without MP: checkout shows **Payment unavailable**.
+### Future option: Stripe
 
-### Planned (GitHub issues)
-
-User requested **Stripe or Revolut** with Apple Pay / Google Pay:
-
-- #2 Epic: Replace Mercado Pago
-- #4 Stripe + Apple/Google Pay
-- #5 Revolut Pay
-- #6 Remove Mercado Pago
-- #7 Checkout refactor
+Stripe is a later option, not part of the current release. Do not enable online payments until that work is scheduled.
 
 ---
 
@@ -163,5 +151,5 @@ User requested **Stripe or Revolut** with Apple Pay / Google Pay:
 | EUR pricing | ✅ | `siteConfig.currency` |
 | Asia/Nicosia TZ | ✅ | `STUDIO_TIMEZONE` |
 | Google login | ❌ | Real OAuth needed |
-| Payments | ❌ | Instructor MP or future Stripe |
+| Payments | Pay at studio | Online checkout off; Stripe later |
 | Blob uploads (prod) | ❌ | Needs `BLOB_READ_WRITE_TOKEN` |
