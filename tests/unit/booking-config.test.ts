@@ -25,6 +25,7 @@ import {
   MAX_DAILY_BOOKING_LIMIT,
   MIN_DAILY_BOOKING_LIMIT,
   resolveDailyBookingLimit,
+  bookingMinStartTime,
 } from "@/lib/booking-config";
 import { siteConfig } from "@/lib/site-config";
 
@@ -118,5 +119,11 @@ describe("booking-config", () => {
     expect(resolveDailyBookingLimit(8)).toBe(8);
     expect(resolveDailyBookingLimit(12)).toBe(12);
     expect(resolveDailyBookingLimit(40)).toBe(MAX_DAILY_BOOKING_LIMIT);
+  });
+
+  it("treats lead time 0 as bookable until the slot starts", () => {
+    const now = new Date("2026-12-22T12:00:00.000Z");
+    expect(bookingMinStartTime(0, now).toISOString()).toBe(now.toISOString());
+    expect(bookingMinStartTime(2, now).toISOString()).toBe("2026-12-22T14:00:00.000Z");
   });
 });

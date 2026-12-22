@@ -2,24 +2,19 @@ import { NextResponse } from "next/server";
 import { prisma } from "@/lib/prisma";
 import { notifyAppointmentReminder } from "@/lib/notify";
 import { requireCronAuth } from "@/lib/cron-auth";
+import { tomorrowStudioBounds } from "@/lib/reminder-window";
 
 export async function GET(request: Request) {
   const authError = requireCronAuth(request);
   if (authError) return authError;
 
   try {
-    const now = new Date();
-    const in24h = new Date(now.getTime() + 24 * 60 * 60 * 1000);
-
-    // Confirmed appointments starting between 22h and 26h from now
-    // (wide window to cover the exact daily cron run)
-    const startWindow = new Date(now.getTime() + 22 * 60 * 60 * 1000);
-    const endWindow = new Date(now.getTime() + 26 * 60 * 60 * 1000);
+    const { start, end } = tomorrowStudioBounds();
 
     const upcoming = await prisma.appointment.findMany({
       where: {
         status: "CONFIRMED",
-        scheduledAt: { gte: startWindow, lte: endWindow },
+        scheduledAt: { gte: start, lte: end },
         // Avoid re-sending if already notified (marker on the appointment)
         reminderSentAt: null,
       },

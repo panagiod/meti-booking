@@ -36,7 +36,7 @@ Do not invent a second restore path. Do not `--force-reset` or cancel upcoming b
 
 ## Current procedures (public-safe)
 
-**Backup:** VPS encrypts SQLite + `.env`, then publishes to the private ops repo. Actions → **Backup Production**, nightly cron, and post-deploy.
+**Backup:** VPS encrypts SQLite + `.env`, then publishes to the private ops repo. Actions → **Backup Production**, nightly cron, and post-deploy. Backups require `sqlite3 .backup`. Restore and verify refuse to invent a new backup key.
 
 **Verify (no live swap):** Actions → **Verify Restore** (`latest`). Decrypts and checks tables. Site stays up. The nightly **Backup Production** schedule runs this check on `latest` after the backup succeeds.
 

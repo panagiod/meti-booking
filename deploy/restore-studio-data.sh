@@ -29,7 +29,7 @@ DATA_DIR="${METI_DATA_DIR:-/var/lib/meti-booking}"
 DB="${DATABASE_URL#file:}"
 DB="${DB:-${DATA_DIR}/data.db}"
 
-"${ROOT}/deploy/ensure-backup-key.sh"
+REQUIRE_EXISTING_BACKUP_KEY=1 "${ROOT}/deploy/ensure-backup-key.sh"
 # shellcheck disable=SC1091
 set -a && source "${ROOT}/.env" && set +a
 
@@ -77,6 +77,20 @@ count_table() {
   sqlite_eval "$file" "SELECT COUNT(*) FROM \"${table}\""
 }
 
+sqlite_backup() {
+  local src="$1"
+  local dest="$2"
+  python3 - "$src" "$dest" <<'PY'
+import sqlite3, sys
+source = sqlite3.connect(sys.argv[1])
+dest = sqlite3.connect(sys.argv[2])
+with dest:
+    source.backup(dest)
+source.close()
+dest.close()
+PY
+}
+
 echo "Decrypted backup is a valid SQLite database (integrity_check=ok)"
 for table in appointments users instructor_schedules instructor_profiles studio_content blocked_times client_attendance; do
   backup_count="$(count_table "$TMP_DB" "$table")"
@@ -104,7 +118,8 @@ fi
 
 if [[ -f "$DB" ]]; then
   SAFETY="${DATA_DIR}/backups/pre-restore-$(date -u +%Y%m%d-%H%M%S).db"
-  cp "$DB" "$SAFETY"
+  sqlite_backup "$DB" "$SAFETY"
+  chmod 600 "$SAFETY"
   echo "Saved current database to ${SAFETY}"
   ls -1t "${DATA_DIR}/backups"/pre-restore-*.db 2>/dev/null | tail -n +4 | xargs -r rm -f || true
 fi

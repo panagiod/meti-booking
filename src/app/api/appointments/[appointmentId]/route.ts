@@ -8,6 +8,7 @@ import {
   canClientCancelAppointment,
 } from "@/lib/appointment-cancel";
 import { notifyAppointmentCancelled } from "@/lib/notify";
+import { toParticipantAppointment } from "@/lib/appointment-view";
 
 // GET: Get appointment details
 export async function GET(
@@ -30,10 +31,16 @@ export async function GET(
       where: { id: appointmentId },
       include: {
         instructor: {
-          include: { user: true },
+          select: {
+            id: true,
+            userId: true,
+            user: { select: { name: true, image: true } },
+          },
         },
-        client: true,
-        service: true,
+        client: { select: { id: true, name: true, image: true } },
+        service: {
+          select: { id: true, name: true, durationMin: true, rescheduleHoursMin: true },
+        },
       },
     });
 
@@ -53,7 +60,7 @@ export async function GET(
       return NextResponse.json({ error: "Forbidden" }, { status: 403 });
     }
 
-    return NextResponse.json({ appointment });
+    return NextResponse.json({ appointment: toParticipantAppointment(appointment) });
   } catch (error) {
     console.error("Error fetching appointment:", error);
     return NextResponse.json(

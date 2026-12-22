@@ -3,6 +3,12 @@ import { auth } from "@/lib/auth";
 import { headers } from "next/headers";
 import { put, del } from "@vercel/blob";
 import { v4 as uuidv4 } from "uuid";
+import {
+  detectImageType,
+  extensionForImageType,
+  isAllowedImageType,
+  isOwnedBlobUrl,
+} from "@/lib/image-upload";
 
 export async function POST(request: NextRequest) {
   try {
@@ -15,7 +21,7 @@ export async function POST(request: NextRequest) {
       return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
     }
 
-    const userWithRole = session.user as any;
+    const userWithRole = session.user as { role?: string };
     if (userWithRole.role !== "ADMIN") {
       return NextResponse.json({ error: "Forbidden" }, { status: 403 });
     }
@@ -29,8 +35,7 @@ export async function POST(request: NextRequest) {
     }
 
     // Validate file type
-    const allowedTypes = ["image/jpeg", "image/png", "image/webp"];
-    if (!allowedTypes.includes(file.type)) {
+    if (!isAllowedImageType(file.type)) {
       return NextResponse.json(
         { error: "Invalid file type. Allowed: JPEG, PNG, WebP" },
         { status: 400 }
@@ -45,16 +50,22 @@ export async function POST(request: NextRequest) {
       );
     }
 
-    // Upload file to Vercel Blob
-    const fileExtension = file.name.split(".").pop();
-    const fileName = `${uuidv4()}.${fileExtension}`;
-    const blob = await put(`uploads/blog/${fileName}`, file, {
+    const buffer = Buffer.from(await file.arrayBuffer());
+    const detectedType = detectImageType(buffer);
+    if (!detectedType || detectedType !== file.type) {
+      return NextResponse.json(
+        { error: "Invalid file type. Allowed: JPEG, PNG, WebP" },
+        { status: 400 }
+      );
+    }
+
+    const fileName = `${uuidv4()}.${extensionForImageType(detectedType)}`;
+    const blob = await put(`uploads/blog/${fileName}`, buffer, {
       access: "public",
-      contentType: file.type,
+      contentType: detectedType,
     });
 
-    // Delete old blob if replacing an existing image
-    if (oldUrl && oldUrl.startsWith("http")) {
+    if (oldUrl && isOwnedBlobUrl(oldUrl, "uploads/blog")) {
       try {
         await del(oldUrl);
       } catch (deleteError) {

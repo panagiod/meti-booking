@@ -16,4 +16,10 @@ describe("studio email branding", () => {
     expect(html).not.toMatch(/#ff6b35|#ff7a47|#1a1a2e/i);
     expect(html).not.toContain(">M</td>");
   });
+
+  it("escapes HTML in the email title", () => {
+    const html = renderEmailHtml("<script>alert(1)</script>", "<p>ok</p>");
+    expect(html).toContain("&lt;script&gt;alert(1)&lt;/script&gt;");
+    expect(html).not.toContain("<script>alert(1)</script>");
+  });
 });

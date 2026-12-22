@@ -184,7 +184,7 @@ export function getAvailableDates(
   slotCapacity: number = DEFAULT_SLOT_CAPACITY
 ): DaySlots[] {
   const today = startOfDay(new Date());
-  const minStartTime = leadHours > 0 ? new Date(Date.now() + leadHours * 60 * 60 * 1000) : undefined;
+  const minStartTime = new Date(Date.now() + Math.max(0, leadHours) * 60 * 60 * 1000);
   const dates: DaySlots[] = [];
 
   for (let i = 0; i < weeksToShow * 7; i++) {

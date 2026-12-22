@@ -263,6 +263,19 @@ export async function POST(request: NextRequest) {
           throw new Error("SLOT_FULL");
         }
 
+        const alreadyBooked = await tx.appointment.findFirst({
+          where: {
+            clientId,
+            instructorId: instructorProfile.id,
+            scheduledAt: parsedDate,
+            status: { in: ["CONFIRMED", "IN_PROGRESS", "PENDING"] },
+          },
+          select: { id: true },
+        });
+        if (alreadyBooked) {
+          throw new Error("SLOT_ALREADY_BOOKED");
+        }
+
         return tx.appointment.create({
           data: {
             clientId,
@@ -344,6 +357,12 @@ export async function POST(request: NextRequest) {
     if (error instanceof Error && error.message === "SLOT_FULL") {
       return NextResponse.json(
         { error: "This time slot is fully booked. Please choose another time." },
+        { status: 409 }
+      );
+    }
+    if (error instanceof Error && error.message === "SLOT_ALREADY_BOOKED") {
+      return NextResponse.json(
+        { error: "You already have a booking for this time." },
         { status: 409 }
       );
     }

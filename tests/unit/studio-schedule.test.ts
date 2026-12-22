@@ -76,6 +76,14 @@ describe("studio-schedule", () => {
     expect(validateStudioSchedule(schedule)).toMatch(/at least one day/);
   });
 
+  it("rejects duplicate weekdays", () => {
+    const schedule = weeklyScheduleTemplate().map((d) => ({
+      ...d,
+      isActive: d.dayOfWeek === 2,
+    }));
+    expect(validateStudioSchedule([...schedule, schedule[1]])).toMatch(/only once/);
+  });
+
   it("accepts Tue/Thu/Sat seed days", () => {
     const schedule = weeklyScheduleTemplate().map((d) => ({
       ...d,
@@ -197,6 +205,21 @@ describe("schedule payload", () => {
     expect(
       schedulePayloadSchema.parse({ schedules: [], bookingLeadHours: "1" }).bookingLeadHours
     ).toBe(1);
+  });
+
+  it("rejects schedule times that are not HH:mm", () => {
+    expect(() =>
+      schedulePayloadSchema.parse({
+        schedules: [
+          {
+            dayOfWeek: 2,
+            isActive: true,
+            startTime: "9:00",
+            endTime: "18:00",
+          },
+        ],
+      })
+    ).toThrow();
   });
 
   it("rejects cancel windows outside 1–72 hours", () => {

@@ -19,20 +19,28 @@ if [[ "${SSH_ORIGINAL_COMMAND:-}" == "METI_BACKUP" || "${SSH_ORIGINAL_COMMAND:-}
   exit 0
 fi
 
-if [[ "${SSH_ORIGINAL_COMMAND:-}" == "METI_RESTORE_VERIFY" || "${SSH_ORIGINAL_COMMAND:-}" == *METI_RESTORE_VERIFY* ]]; then
-  day="latest"
-  if [[ "${SSH_ORIGINAL_COMMAND}" =~ METI_RESTORE_VERIFY[[:space:]]+([0-9]{4}-[0-9]{2}-[0-9]{2}|latest) ]]; then
+parse_restore_day() {
+  local prefix="$1"
+  local cmd="${SSH_ORIGINAL_COMMAND:-}"
+  local day="latest"
+  if [[ "$cmd" =~ ${prefix}[[:space:]]+([^[:space:]]+) ]]; then
     day="${BASH_REMATCH[1]}"
   fi
+  if [[ ! "$day" =~ ^(latest|[0-9]{4}-[0-9]{2}-[0-9]{2})$ ]]; then
+    echo "ERROR: backup day must be latest or YYYY-MM-DD" >&2
+    exit 1
+  fi
+  printf '%s' "$day"
+}
+
+if [[ "${SSH_ORIGINAL_COMMAND:-}" == "METI_RESTORE_VERIFY" || "${SSH_ORIGINAL_COMMAND:-}" == *METI_RESTORE_VERIFY* ]]; then
+  day="$(parse_restore_day METI_RESTORE_VERIFY)"
   CONFIRM=VERIFY "$REPO/deploy/restore-from-ops.sh" "$day"
   exit 0
 fi
 
 if [[ "${SSH_ORIGINAL_COMMAND:-}" == "METI_RESTORE" || "${SSH_ORIGINAL_COMMAND:-}" == *METI_RESTORE* ]]; then
-  day="latest"
-  if [[ "${SSH_ORIGINAL_COMMAND}" =~ METI_RESTORE[[:space:]]+([0-9]{4}-[0-9]{2}-[0-9]{2}|latest) ]]; then
-    day="${BASH_REMATCH[1]}"
-  fi
+  day="$(parse_restore_day METI_RESTORE)"
   CONFIRM=RESTORE "$REPO/deploy/restore-from-ops.sh" "$day"
   exit 0
 fi

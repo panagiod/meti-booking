@@ -21,6 +21,18 @@ describe("proxy", () => {
     expect(res.headers.get("location")).toBeNull();
   });
 
+  it("does not treat a dotted page path as a static asset", () => {
+    const res = proxy(requestFor("/dashboard/appointments.secret"));
+    expect(res.status).toBe(307);
+    expect(res.headers.get("location")).toContain("/login");
+  });
+
+  it("lets the web manifest through without a login redirect", () => {
+    const res = proxy(requestFor("/manifest.json"));
+    expect(res.status).toBe(200);
+    expect(res.headers.get("location")).toBeNull();
+  });
+
   it("returns JSON 401 for unknown APIs instead of a login redirect", () => {
     const res = proxy(requestFor("/api/advisors"));
     expect(res.status).toBe(401);
