@@ -332,7 +332,7 @@ pnpm exec tsx scripts/reset-studio-schedule.ts   # Mon/Wed/Sat 14:00–17:00
 
 | Topic | Status |
 |-------|--------|
-| Google OAuth | ✅ Implemented — set real credentials (see `deploy/GOOGLE_OAUTH.md`) |
+| Google OAuth | ✅ Configured on production (see `deploy/GOOGLE_OAUTH.md`) |
 | Payments | Pay at the studio; online checkout off |
 | Stripe | Future option (not in this phase) |
 | Permanent hosting | Live at `https://meti-pilates.com` |
@@ -354,9 +354,9 @@ pnpm exec tsx scripts/reset-studio-schedule.ts   # Mon/Wed/Sat 14:00–17:00
 
 ### GitHub issues
 
-**Fixed (close with `./scripts/close-resolved-issues.sh`):** #1, #8, #9, #11–#31 — see [RESOLVED_ISSUES.md](./RESOLVED_ISSUES.md).
+**Fixed (close with `./scripts/close-resolved-issues.sh`):** #1, #3, #8–#31 — see [RESOLVED_ISSUES.md](./RESOLVED_ISSUES.md).
 
-**Still open:** #2–#7 (payments/OAuth), #10 (permanent deploy).
+**Still open:** #2, #4–#7 (future Stripe payments).
 
 ### Recent commits (Aug 2026)
 

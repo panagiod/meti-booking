@@ -73,7 +73,7 @@ Production backups live in a **private** ops repo. Public pointer: [deploy/OPS.m
 | `pnpm exec tsx scripts/reset-studio-schedule.ts` | Reset schedule to Tue/Thu/Sat seed times |
 | `pnpm deploy:check` | Validate production env vars (Vercel) |
 | `pnpm deploy:check:hetzner` | Validate `.env` for Hetzner VPS |
-| `./scripts/close-resolved-issues.sh` | Close fixed GitHub issues (#1, #8, #9, #11–#31) |
+| `./scripts/close-resolved-issues.sh` | Close fixed GitHub issues (#1, #3, #8–#31) |
 
 ---
 

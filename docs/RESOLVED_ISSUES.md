@@ -1,6 +1,6 @@
 # Resolved issues (Aug 2026 audit)
 
-Issues **#1, #8, #9, #11–#31** are fixed on `main`. Close them on GitHub with:
+Issues **#1, #3, #8–#31** are fixed on `main`. Close them on GitHub with:
 
 ```bash
 ./scripts/close-resolved-issues.sh
@@ -8,7 +8,7 @@ Issues **#1, #8, #9, #11–#31** are fixed on `main`. Close them on GitHub with:
 
 Requires `gh auth login` with **issue write** access on `panagiod/meti-booking` (the Cursor cloud token cannot close issues).
 
-**Still open:** #3 (Google OAuth). Payments #2, #4–#7 stay open only as a **future Stripe** option; the studio currently pays in person. #10 is done: production is `https://meti-pilates.com`.
+**Still open:** payments #2, #4–#7 stay open only as a **future Stripe** option; the studio currently pays in person.
 
 ---
 
@@ -40,6 +40,8 @@ Requires `gh auth login` with **issue write** access on `panagiod/meti-booking` 
 | #30 | demo reset CMS | `2025a7b` · `--reset-content` |
 | #31 | bookingLeadHours default | `8ebf9d6` · `booking-config.ts` |
 | #8 | Guest checkout | `guest-user.ts`, checkout guest form, public `POST /api/appointments` |
+| #3 | Google OAuth for production | Live at `https://meti-pilates.com/login`; callback `https://meti-pilates.com/api/auth/callback/google` |
+| #10 | Permanent production domain | `https://meti-pilates.com` |
 
 ---
 
@@ -47,5 +49,4 @@ Requires `gh auth login` with **issue write** access on `panagiod/meti-booking` 
 
 | Issue | Title |
 |-------|-------|
-| #3 | Google OAuth for production |
 | Stripe | Future option; not scheduled while the studio takes payment in person |
