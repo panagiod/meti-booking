@@ -39,10 +39,10 @@ test.describe("09 · Smoke: key page rendering", () => {
     ).toBeVisible();
   });
 
-  test("redirect shows the premium loading state", async ({ page }) => {
+  test("redirect sends a logged-out visitor to login", async ({ page }) => {
     await page.goto("/redirect");
-    await expect(page.locator('text="Welcome to Meti"')).toBeVisible();
-    await expect(page.locator('text="Verifying your session"')).toBeVisible();
+    await expect(page).toHaveURL(/\/login/);
+    await expect(page.locator("form")).toBeVisible();
   });
 
   test("slots: active schedule generates available slots and filters Sunday", async ({ request }) => {
