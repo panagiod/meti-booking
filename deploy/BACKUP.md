@@ -8,8 +8,8 @@ repo `docs/BACKUP.md` and `docs/OPS.md`.
 
 ## What you can do from this repo
 
-- **Actions → Backup Production** — write an encrypted copy now
-- **Actions → Verify Restore** — decrypt and check (does not replace live data)
+- **Actions → Backup Production** — write an encrypted copy now. The nightly run then verifies `latest`
+- **Actions → Verify Restore** — decrypt and check (does not replace live data). Also runs after the nightly backup
 - **Actions → Restore Production** — type `RESTORE` to replace live `data.db`
 - **Actions → Rebuild Production** — type `REBUILD` on a new VPS
 

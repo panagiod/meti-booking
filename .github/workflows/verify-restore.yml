@@ -7,6 +7,13 @@ on:
         description: "latest or YYYY-MM-DD"
         required: true
         default: latest
+  workflow_call:
+    inputs:
+      backup_day:
+        description: "latest or YYYY-MM-DD"
+        type: string
+        required: false
+        default: latest
 
 concurrency:
   group: production-restore
@@ -31,6 +38,15 @@ jobs:
           if [ -z "$PRODUCTION_SSH_KEY" ]; then echo "::error::Missing PRODUCTION_SSH_KEY"; missing=1; fi
           if [ "$missing" -eq 1 ]; then exit 1; fi
 
+      - name: Check backup day
+        env:
+          BACKUP_DAY: ${{ inputs.backup_day || 'latest' }}
+        run: |
+          if [[ ! "$BACKUP_DAY" =~ ^(latest|[0-9]{4}-[0-9]{2}-[0-9]{2})$ ]]; then
+            echo "::error::backup_day must be latest or YYYY-MM-DD"
+            exit 1
+          fi
+
       - name: Verify restore from the private ops repo
         uses: appleboy/ssh-action@v1.2.2
         with:
@@ -39,4 +55,4 @@ jobs:
           key: ${{ secrets.PRODUCTION_SSH_KEY }}
           port: 22
           command_timeout: 15m
-          script: METI_RESTORE_VERIFY ${{ inputs.backup_day }}
+          script: METI_RESTORE_VERIFY ${{ inputs.backup_day || 'latest' }}

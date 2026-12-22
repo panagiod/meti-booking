@@ -38,7 +38,7 @@ Do not invent a second restore path. Do not `--force-reset` or cancel upcoming b
 
 **Backup:** VPS encrypts SQLite + `.env`, then publishes to the private ops repo. Actions → **Backup Production**, nightly cron, and post-deploy.
 
-**Verify (no live swap):** Actions → **Verify Restore** (`latest`). Decrypts and checks tables. Site stays up.
+**Verify (no live swap):** Actions → **Verify Restore** (`latest`). Decrypts and checks tables. Site stays up. The nightly **Backup Production** schedule runs this check on `latest` after the backup succeeds.
 
 **Same VPS restore:** Actions → **Restore Production** → `latest` + type `RESTORE`.
 
