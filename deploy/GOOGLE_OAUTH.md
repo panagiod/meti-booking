@@ -159,25 +159,6 @@ If they use a **different** Google email, that creates a **separate** account.
 
 ---
 
-## Vercel deploy (if not using Hetzner)
-
-1. Vercel project → **Settings** → **Environment Variables**
-2. Add `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET`, `BETTER_AUTH_URL`, `NEXT_PUBLIC_BETTER_AUTH_URL`
-3. Add the same origins + redirect URIs in Google Console for your Vercel URL
-4. **Redeploy**
-
-See [VERCEL.md](./VERCEL.md).
-
-### Multiple domains during migration
-
-```bash
-BETTER_AUTH_TRUSTED_ORIGINS=https://meti-pilates.com,https://your-app.vercel.app
-```
-
-Add **both** origins and redirect URIs in Google Console.
-
----
-
 ## Security notes
 
 - Treat `GOOGLE_CLIENT_SECRET` like a password.
@@ -192,5 +173,5 @@ Add **both** origins and redirect URIs in Google Console.
 |-----|---------|
 | [RESEND.md](./RESEND.md) | Booking + password-reset emails |
 | [LITE.md](./LITE.md) | Hetzner lite deploy |
-| [HETZNER.md](./HETZNER.md) | Full VPS guide |
+| [HETZNER.md](./HETZNER.md) | First VPS setup |
 | [../docs/INTEGRATIONS.md](../docs/INTEGRATIONS.md) | Integrations overview |

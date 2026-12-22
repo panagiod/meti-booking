@@ -1,74 +1,43 @@
-# Lite production deploy — no Docker, SQLite (~low RAM)
+# Lite production deploy
 
-**Recommended for Hetzner CX23 / 4GB VPS.** Uses ~**200–400 MB RAM** at runtime with a single SQLite file on disk.
+Native Node.js, Caddy, and SQLite. Recommended for the Hetzner CX23.
 
 ## One-time setup
 
 ```bash
 cd ~/meti-booking
-git pull
 chmod +x deploy/*.sh
-
-# 1. Server packages (Node 22, Caddy, swap) — once
 ./deploy/install-lite.sh
-
-# 2. Environment + secrets — once
 FORCE=1 ./deploy/init-env-lite.sh
-
-# 3. Deploy
 ./deploy/deploy-lite.sh
-
-# 4. Seed studio data — once
-# Edit .env: ALLOW_DEMO_SEED=1 and DEMO_PASSWORD=...
-./deploy/seed-lite.sh
 ./deploy/setup-cron.sh
-./deploy/setup-cicd.sh   # optional auto-deploy from GitHub
+./deploy/setup-cicd.sh
 ```
+
+Seed only if you intentionally need demo data:
+
+```bash
+# .env: ALLOW_DEMO_SEED=1 and DEMO_PASSWORD=...
+./deploy/seed-lite.sh
+```
+
+Remove `ALLOW_DEMO_SEED` afterwards.
 
 ## What runs
 
 ```
-Internet → Caddy (native, HTTPS) → Node.js :3000 → SQLite file
+Internet → Caddy (HTTPS) → Node.js :3000 → SQLite
 ```
-
-Caddy adds HSTS, `nosniff`, frame denial, and a referrer policy on every response. `deploy/deploy-lite.sh` rewrites `/etc/caddy/Caddyfile` from `deploy/setup-caddy-lite.sh`.
 
 - Database: `/var/lib/meti-booking/data.db`
 - Uploads: `public/uploads/studio/`
-- App process: `systemd` service `meti-booking`
+- Service: `systemd` unit `meti-booking`
 - Logs: `journalctl -u meti-booking -f`
+- Caddyfile: rewritten by `deploy/deploy-lite.sh` from `deploy/setup-caddy-lite.sh`
 
-## CI/CD
+Every push to `main` deploys with `./deploy/deploy-lite.sh`. See [CICD.md](./CICD.md).
 
-Set `DEPLOY_MODE=lite` in `.env` (default in `init-env-lite.sh`).  
-Every push to `main` runs `./deploy/deploy-lite.sh` via GitHub Actions — see [CICD.md](./CICD.md).
-
-## Backup
-
-The live SQLite file (`/var/lib/meti-booking/data.db`) holds the studio schedule, blocked days, and customer bookings.
-
-- **Every night at 02:00 UTC** the server writes an encrypted local copy.
-- **GitHub Actions** copies the encrypted database and `.env` to the private ops repo.
-- Manual backup: `./deploy/backup-studio-data.sh`
-
-Restore (this replaces the live database): GitHub → **Restore Production**, or:
-
-```bash
-cd ~/meti-booking
-CONFIRM=RESTORE ./deploy/restore-studio-data.sh /path/to/latest.db.enc
-```
-
-Keep `BACKUP_ENCRYPTION_KEY` from `.env` in a password manager. Without it, GitHub backups cannot be decrypted.
-
-Full notes: [OPS.md](./OPS.md) and [BACKUP.md](./BACKUP.md)
-
-## Switching from Docker deploy
-
-If you are migrating from an older Docker-based deploy, stop those containers first, then run the lite steps above.
-
-SQLite starts empty — re-seed or restore a backup.
-
-## Manual update (no CI)
+## Update without CI
 
 ```bash
 cd ~/meti-booking
@@ -76,35 +45,26 @@ git pull
 ./deploy/deploy-lite.sh
 ```
 
-## Booking emails (Resend)
+Env-only change: `sudo systemctl restart meti-booking`.
 
-Bookings work without email. To send **client confirmations** and **studio alerts**:
+## Backup and restore
 
-1. Verify `meti-pilates.com` in [Resend](https://resend.com/domains) (DNS records)
-2. Create an API key (`re_…`)
-3. Add to server `.env`: `RESEND_API_KEY`, `EMAIL_FROM`, `STUDIO_NOTIFICATION_EMAIL`
-4. Restart: `sudo systemctl restart meti-booking`
+Nightly encrypted backup runs at 02:00 UTC. Restore replaces the live database. Use GitHub Actions, not an ad-hoc copy. See [OPS.md](./OPS.md).
 
-Full walkthrough: **[RESEND.md](./RESEND.md)**
+## Email and Google
 
-## Google sign-in (optional)
+- Resend: [RESEND.md](./RESEND.md)
+- Google sign-in: [GOOGLE_OAUTH.md](./GOOGLE_OAUTH.md)
 
-Add `GOOGLE_CLIENT_ID` and `GOOGLE_CLIENT_SECRET` to `.env`, then restart:
-
-```bash
-sudo systemctl restart meti-booking
-```
-
-Full walkthrough: **[GOOGLE_OAUTH.md](./GOOGLE_OAUTH.md)**
+Restart after `.env` edits: `sudo systemctl restart meti-booking`.
 
 ## Troubleshooting
 
 | Issue | Fix |
 |-------|-----|
-| Build runs out of memory | `./deploy/install-lite.sh` adds swap; or `export NODE_OPTIONS=--max-old-space-size=2048` |
-| `better-sqlite3` compile error | `apt install build-essential` (install-lite.sh does this) |
+| Build out of memory | `./deploy/install-lite.sh` adds swap |
 | HTTPS fails | DNS → server IP; ports 80/443 open; `systemctl status caddy` |
-| Auth errors | `BETTER_AUTH_URL` must match `https://yourdomain.com` |
-| No booking emails | [RESEND.md](./RESEND.md) — API key + domain verify + `systemctl restart meti-booking` |
-
-See [HETZNER.md](./HETZNER.md) for domain/DNS and the full VPS checklist.
+| Auth errors | `BETTER_AUTH_URL` must match the public `https://` URL |
+| Image upload fails | `SELF_HOSTED=1` in `.env`, then rebuild |
+| Disk full | `./deploy/prune-disk.sh --urgent` |
+| No booking emails | [RESEND.md](./RESEND.md) |
