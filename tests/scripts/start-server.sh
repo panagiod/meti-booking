@@ -5,7 +5,7 @@ set -e
 export DATABASE_URL="${DATABASE_URL:-file:./data/e2e.db}"
 
 node scripts/prisma-prepare.mjs
-pnpm exec prisma db push --schema .prisma/schema.build.prisma --accept-data-loss
+pnpm exec prisma db push --schema .prisma/schema.build.prisma
 
 tsx scripts/seed-categories.ts
 

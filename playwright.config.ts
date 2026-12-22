@@ -44,8 +44,9 @@ export default defineConfig({
       DISABLE_RATE_LIMIT: "1",
       METI_E2E: "1",
       BETTER_AUTH_SECRET: TEST_AUTH_SECRET,
-      PAYMENTS_ENABLED: "1",
-      NEXT_PUBLIC_PAYMENTS_ENABLED: "1",
+      // Match production: pay at the studio. Set E2E_PAYMENTS_ENABLED=1 to exercise Mercado Pago.
+      PAYMENTS_ENABLED: process.env.E2E_PAYMENTS_ENABLED === "1" ? "1" : "0",
+      NEXT_PUBLIC_PAYMENTS_ENABLED: process.env.E2E_PAYMENTS_ENABLED === "1" ? "1" : "0",
     },
   },
 });

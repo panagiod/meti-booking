@@ -2,17 +2,24 @@ import { APIRequestContext, expect } from "@playwright/test";
 import { prisma } from "./db";
 import { MP_TEST_PUBLIC_KEY, MP_TEST_ACCESS_TOKEN } from "./mp";
 import { BASE_URL, extractSessionToken } from "./api";
+import { STUDIO_TIMEZONE } from "@/lib/timezone";
 import { randomUUID } from "crypto";
 import { encryptMpAccessToken } from "@/lib/instructor-mp";
 
-// Future date formatted as local ISO (for scheduledAt and slots)
+/** Studio-local calendar date, matching slot APIs (Asia/Nicosia). */
+export function studioDateStr(daysAhead = 0): string {
+  const d = new Date(Date.now() + daysAhead * 24 * 60 * 60 * 1000);
+  return new Intl.DateTimeFormat("en-CA", {
+    timeZone: STUDIO_TIMEZONE,
+    year: "numeric",
+    month: "2-digit",
+    day: "2-digit",
+  }).format(d);
+}
+
+// Future date formatted as studio-local ISO (for scheduledAt and slots)
 export function futureDate(daysAhead: number, hour = 10, minute = 0): string {
-  const d = new Date();
-  d.setDate(d.getDate() + daysAhead);
-  const y = d.getFullYear();
-  const m = String(d.getMonth() + 1).padStart(2, "0");
-  const day = String(d.getDate()).padStart(2, "0");
-  return `${y}-${m}-${day}T${String(hour).padStart(2, "0")}:${String(minute).padStart(2, "0")}`;
+  return `${studioDateStr(daysAhead)}T${String(hour).padStart(2, "0")}:${String(minute).padStart(2, "0")}`;
 }
 
 // Local date YYYY-MM-DD (without UTC bias from toISOString)
@@ -21,6 +28,36 @@ export function localDateStr(d: Date): string {
   const m = String(d.getMonth() + 1).padStart(2, "0");
   const day = String(d.getDate()).padStart(2, "0");
   return `${y}-${m}-${day}`;
+}
+
+type SlotRow = { time: string; available: boolean; remaining?: number };
+
+/** First open slot on a studio day, skipping holidays and fully booked times. */
+export async function firstAvailableScheduledAt(
+  api: APIRequestContext,
+  fixture: InstructorFixture,
+  daysAhead = 3
+): Promise<string> {
+  for (let offset = daysAhead; offset < daysAhead + 14; offset++) {
+    const dateStr = studioDateStr(offset);
+    const res = await api.get(
+      `${BASE_URL}/api/slots?instructorId=${fixture.instructorId}&serviceId=${fixture.serviceId}&date=${dateStr}`
+    );
+    expect(res.status(), await res.text()).toBe(200);
+    const { slots } = (await res.json()) as { slots: SlotRow[] };
+    const open = slots?.find((slot) => slot.available);
+    if (open) return `${dateStr}T${open.time}`;
+  }
+  throw new Error("No available E2E slot in the next two weeks");
+}
+
+/** Payments stay off in E2E unless explicitly enabled with MP sandbox keys. */
+export function e2eOnlinePaymentsEnabled(): boolean {
+  return (
+    process.env.E2E_PAYMENTS_ENABLED === "1" &&
+    Boolean(process.env.MP_TEST_ACCESS_TOKEN) &&
+    Boolean(process.env.MP_TEST_PUBLIC_KEY)
+  );
 }
 
 // Real sign-up via better-auth → signed, valid session token.
@@ -78,7 +115,7 @@ export async function createStudioInstructor(
       isActive: true,
       isVerified: true,
       isHidden: opts?.hidden || false,
-      ...(opts?.withMP
+      ...(opts?.withMP && MP_TEST_PUBLIC_KEY && MP_TEST_ACCESS_TOKEN
         ? {
             mpPublicKey: MP_TEST_PUBLIC_KEY,
             mpAccessToken: encryptMpAccessToken(MP_TEST_ACCESS_TOKEN),

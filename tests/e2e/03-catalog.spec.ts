@@ -5,7 +5,7 @@ import { createStudioInstructor } from "../helpers/fixtures";
 test.describe("03 · Studio booking API", () => {
   test("returns the studio instructor, reformer services, and schedule", async ({ request }) => {
     const api = newApi(request);
-    await createStudioInstructor(request, { withMP: true, mpMode: "TEST" });
+    await createStudioInstructor(request);
 
     const res = await api.get(`${BASE_URL}/api/studio`);
     expect(res.status()).toBe(200);
