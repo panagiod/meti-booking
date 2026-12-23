@@ -42,6 +42,45 @@ test.describe("06 · Pay at the studio", () => {
     expect(data.appointment.status).toBe("CONFIRMED");
     expect(data.initPoint).toBeUndefined();
   });
+
+  test("same client can book a second place in the same time slot", async ({ request }) => {
+    const api = newApi(request);
+    const fixture = await createStudioInstructor(request);
+    const client = await createClient(request);
+    const scheduledAt = await firstAvailableScheduledAt(api, fixture, 4);
+
+    await prisma.instructorProfile.update({
+      where: { id: fixture.instructorId },
+      data: { slotCapacity: 2 },
+    });
+
+    const first = await withSession(api, client.sessionToken).post("/api/appointments", {
+      instructorId: fixture.instructorId,
+      serviceId: fixture.serviceId,
+      scheduledAt,
+    });
+    expect(first.status(), await first.text()).toBe(201);
+    const firstData = await first.json();
+    expect(firstData.appointment.status).toBe("CONFIRMED");
+
+    const second = await withSession(api, client.sessionToken).post("/api/appointments", {
+      instructorId: fixture.instructorId,
+      serviceId: fixture.serviceId,
+      scheduledAt,
+    });
+    expect(second.status(), await second.text()).toBe(201);
+    const secondData = await second.json();
+    expect(secondData.appointment.status).toBe("CONFIRMED");
+    expect(secondData.appointment.id).not.toBe(firstData.appointment.id);
+
+    const third = await withSession(api, client.sessionToken).post("/api/appointments", {
+      instructorId: fixture.instructorId,
+      serviceId: fixture.serviceId,
+      scheduledAt,
+    });
+    expect(third.status()).toBe(409);
+    expect((await third.json()).error).toMatch(/fully booked/i);
+  });
 });
 
 test.describe("06 · Mercado Pago sandbox purchase flow", () => {
