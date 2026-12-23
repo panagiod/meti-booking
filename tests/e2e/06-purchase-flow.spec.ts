@@ -79,7 +79,36 @@ test.describe("06 · Pay at the studio", () => {
       scheduledAt,
     });
     expect(third.status()).toBe(409);
-    expect((await third.json()).error).toMatch(/fully booked/i);
+    expect((await third.json()).error).toMatch(/not available|fully booked/i);
+  });
+
+  test("guest can book a second place in the same time slot", async ({ request }) => {
+    const api = newApi(request);
+    const fixture = await createStudioInstructor(request);
+    const scheduledAt = await firstAvailableScheduledAt(api, fixture, 6);
+    const guestEmail = `e2e.guest.${Date.now()}@meti.test`;
+
+    await prisma.instructorProfile.update({
+      where: { id: fixture.instructorId },
+      data: { slotCapacity: 2 },
+    });
+
+    const payload = {
+      instructorId: fixture.instructorId,
+      serviceId: fixture.serviceId,
+      scheduledAt,
+      guestEmail,
+      guestName: "E2E Guest",
+      phone: "99123456",
+    };
+
+    const first = await api.post(`${BASE_URL}/api/appointments`, { data: payload });
+    expect(first.status(), await first.text()).toBe(201);
+    const firstId = (await first.json()).appointment.id;
+
+    const second = await api.post(`${BASE_URL}/api/appointments`, { data: payload });
+    expect(second.status(), await second.text()).toBe(201);
+    expect((await second.json()).appointment.id).not.toBe(firstId);
   });
 });
 
