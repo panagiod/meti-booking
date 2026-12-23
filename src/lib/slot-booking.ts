@@ -1,7 +1,13 @@
 import { prisma } from "@/lib/prisma";
 import { isCyprusPublicHoliday } from "@/lib/cyprus-holidays";
 import { generateAvailableSlots, isStudioDateBlocked } from "@/lib/slots";
-import { resolveBookingLeadHours, resolveSlotCapacity } from "@/lib/booking-config";
+import {
+  bookingMinStartTime,
+  resolveBookingLeadHours,
+  resolveBookingWeeksAhead,
+  resolveSlotCapacity,
+} from "@/lib/booking-config";
+import { isStudioDateInBookingWindow } from "@/lib/slot-dates";
 import {
   getDayOfWeekForStudioDate,
   studioDayBoundsUTC,
@@ -27,7 +33,13 @@ export async function validateBookableSlot(params: {
 
   const instructorProfile = await prisma.instructorProfile.findUnique({
     where: { id: instructorId },
-    select: { id: true, isActive: true, bookingLeadHours: true, slotCapacity: true },
+    select: {
+      id: true,
+      isActive: true,
+      bookingLeadHours: true,
+      slotCapacity: true,
+      bookingWeeksAhead: true,
+    },
   });
 
   if (!instructorProfile?.isActive) {
@@ -48,6 +60,14 @@ export async function validateBookableSlot(params: {
   }
 
   const dateStr = dateStrFromUtc(scheduledAt);
+  if (
+    !isStudioDateInBookingWindow(
+      dateStr,
+      resolveBookingWeeksAhead(instructorProfile.bookingWeeksAhead)
+    )
+  ) {
+    throw new SlotBookingError("This date is outside the booking window", "SLOT_UNAVAILABLE");
+  }
   const dayOfWeek = getDayOfWeekForStudioDate(dateStr);
 
   const daySchedule = await prisma.instructorSchedule.findUnique({
@@ -105,10 +125,7 @@ export async function validateBookableSlot(params: {
   }
 
   const leadHours = resolveBookingLeadHours(instructorProfile.bookingLeadHours);
-  const minStartTime =
-    leadHours > 0
-      ? new Date(Date.now() + leadHours * 60 * 60 * 1000)
-      : undefined;
+  const minStartTime = bookingMinStartTime(leadHours);
 
   const slots = generateAvailableSlots(
     {

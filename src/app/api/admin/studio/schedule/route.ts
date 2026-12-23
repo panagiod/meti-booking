@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
 import { prisma } from "@/lib/prisma";
+import type { Prisma } from "@/generated/prisma/client";
 import { requireAdminSession } from "@/lib/admin-auth";
 import { resolveStudioInstructor } from "@/lib/studio-instructor";
 import { mergeScheduleFromDb, validateStudioSchedule, formatScheduleHoursForLocale } from "@/lib/studio-schedule";
@@ -74,28 +75,32 @@ export async function PUT(request: NextRequest) {
       return NextResponse.json({ error: validationError }, { status: 400 });
     }
 
-    await prisma.instructorSchedule.deleteMany({
-      where: { instructorId: advisor.id },
-    });
+    const createdSchedules = await prisma.$transaction(async (tx: Prisma.TransactionClient) => {
+      await tx.instructorSchedule.deleteMany({
+        where: { instructorId: advisor.id },
+      });
 
-    const createdSchedules = await Promise.all(
-      schedules
-        .filter((s) => s.isActive)
-        .map((s) =>
-          prisma.instructorSchedule.create({
-            data: {
-              instructorId: advisor.id,
-              dayOfWeek: s.dayOfWeek,
-              startTime: s.startTime,
-              endTime: s.endTime,
-              lunchStart: s.lunchStart || null,
-              lunchEnd: s.lunchEnd || null,
-              gapMinutes: s.gapMinutes,
-              isActive: true,
-            },
-          })
-        )
-    );
+      const active = schedules.filter((s) => s.isActive);
+      if (active.length > 0) {
+        await tx.instructorSchedule.createMany({
+          data: active.map((s) => ({
+            instructorId: advisor.id,
+            dayOfWeek: s.dayOfWeek,
+            startTime: s.startTime,
+            endTime: s.endTime,
+            lunchStart: s.lunchStart || null,
+            lunchEnd: s.lunchEnd || null,
+            gapMinutes: s.gapMinutes,
+            isActive: true,
+          })),
+        });
+      }
+
+      return tx.instructorSchedule.findMany({
+        where: { instructorId: advisor.id },
+        orderBy: { dayOfWeek: "asc" },
+      });
+    });
 
     const mergedSchedules = mergeScheduleFromDb(createdSchedules);
 

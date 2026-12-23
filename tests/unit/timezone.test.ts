@@ -42,6 +42,12 @@ describe("lib/timezone", () => {
     expect(parseLocalISO("")).toBeNull();
   });
 
+  it("parseLocalISO rejects overflow calendar dates and times", () => {
+    expect(parseLocalISO("2026-02-31T15:45")).toBeNull();
+    expect(parseLocalISO("2026-13-01T15:45")).toBeNull();
+    expect(parseLocalISO("2026-09-08T25:00")).toBeNull();
+  });
+
   it("getDayOfWeekForStudioDate uses studio calendar", () => {
     expect(getDayOfWeekForStudioDate("2026-09-02")).toBe(3); // Wednesday
     expect(getDayOfWeekForStudioDate("2026-09-01")).toBe(2); // Tuesday

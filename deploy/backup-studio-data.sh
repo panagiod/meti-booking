@@ -47,11 +47,11 @@ cleanup() {
 }
 trap cleanup EXIT
 
-if command -v sqlite3 >/dev/null 2>&1; then
-  sqlite3 "$DB" ".backup '${TMP_DB}'"
-else
-  cp "$DB" "$TMP_DB"
+if ! command -v sqlite3 >/dev/null 2>&1; then
+  echo "ERROR: sqlite3 is required for a consistent backup" >&2
+  exit 1
 fi
+sqlite3 "$DB" ".backup '${TMP_DB}'"
 
 if [[ ! -s "$TMP_DB" ]]; then
   echo "ERROR: backup file is empty" >&2
@@ -93,9 +93,11 @@ cp "$TMP_DB" "$RAW"
 cp "$TMP_ENC" "$ENC"
 cp "$TMP_ENC" "${LOCAL_DIR}/latest.db.enc"
 cp "$TMP_ENC" "${ROOT}/deploy/backups/sqlite-${STAMP}.db.enc"
+chmod 600 "$RAW" "$ENC" "${LOCAL_DIR}/latest.db.enc" "${ROOT}/deploy/backups/sqlite-${STAMP}.db.enc"
 if [[ -s "$TMP_ENV_ENC" ]]; then
   cp "$TMP_ENV_ENC" "${LOCAL_DIR}/env-${STAMP}.enc"
   cp "$TMP_ENV_ENC" "${LOCAL_DIR}/latest.env.enc"
+  chmod 600 "${LOCAL_DIR}/env-${STAMP}.enc" "${LOCAL_DIR}/latest.env.enc"
 fi
 
 echo "Backup: ${ENC}"

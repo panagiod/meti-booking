@@ -14,7 +14,7 @@ export const MAX_CANCEL_HOURS = 72;
 /**
  * Effective minimum hours before the first bookable slot.
  *
- * - `0` → no lead-time restriction (any open slot is bookable).
+ * - `0` → no lead-time restriction (same-day slots stay bookable until they start).
  * - positive number → stored advisor value.
  * - `null` / `undefined` → {@link DEFAULT_BOOKING_LEAD_HOURS}.
  */
@@ -24,6 +24,12 @@ export function resolveBookingLeadHours(stored: number | null | undefined): numb
     return Math.min(Math.trunc(stored), MAX_BOOKING_LEAD_HOURS);
   }
   return DEFAULT_BOOKING_LEAD_HOURS;
+}
+
+/** Earliest bookable instant. Lead time `0` still hides slots that have already started. */
+export function bookingMinStartTime(leadHours: number, now = new Date()): Date {
+  const hours = Number.isFinite(leadHours) ? Math.max(0, leadHours) : DEFAULT_BOOKING_LEAD_HOURS;
+  return new Date(now.getTime() + hours * 60 * 60 * 1000);
 }
 
 export function resolveCancelHours(stored: number | null | undefined): number {

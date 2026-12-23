@@ -3,6 +3,12 @@ import { auth } from "@/lib/auth";
 import { headers } from "next/headers";
 import { put, del } from "@vercel/blob";
 import { v4 as uuidv4 } from "uuid";
+import {
+  detectImageType,
+  extensionForImageType,
+  isAllowedImageType,
+  isOwnedBlobUrl,
+} from "@/lib/image-upload";
 
 export async function POST(request: NextRequest) {
   try {
@@ -23,8 +29,7 @@ export async function POST(request: NextRequest) {
       return NextResponse.json({ error: "No file provided" }, { status: 400 });
     }
 
-    const allowedTypes = ["image/jpeg", "image/png", "image/webp"];
-    if (!allowedTypes.includes(file.type)) {
+    if (!isAllowedImageType(file.type)) {
       return NextResponse.json(
         { error: "Invalid file type. Allowed: JPEG, PNG, WebP" },
         { status: 400 }
@@ -38,15 +43,26 @@ export async function POST(request: NextRequest) {
       );
     }
 
-    const fileExtension = file.name.split(".").pop();
-    const fileName = `${session.user.id}-${uuidv4()}.${fileExtension}`;
-    const blob = await put(`uploads/avatars/${fileName}`, file, {
+    const buffer = Buffer.from(await file.arrayBuffer());
+    const detectedType = detectImageType(buffer);
+    if (!detectedType || detectedType !== file.type) {
+      return NextResponse.json(
+        { error: "Invalid file type. Allowed: JPEG, PNG, WebP" },
+        { status: 400 }
+      );
+    }
+
+    const fileName = `${session.user.id}-${uuidv4()}.${extensionForImageType(detectedType)}`;
+    const blob = await put(`uploads/avatars/${fileName}`, buffer, {
       access: "public",
-      contentType: file.type,
+      contentType: detectedType,
     });
 
-    // Delete old blob if replacing an existing image
-    if (oldUrl && oldUrl.startsWith("http")) {
+    if (
+      oldUrl &&
+      oldUrl === session.user.image &&
+      isOwnedBlobUrl(oldUrl, "uploads/avatars", `${session.user.id}-`)
+    ) {
       try {
         await del(oldUrl);
       } catch (deleteError) {

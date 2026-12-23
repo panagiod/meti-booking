@@ -52,7 +52,7 @@ CRON_SECRET=${CRON_SECRET}
 */15 * * * * root ${ROOT}/deploy/monitor-studio.sh
 EOF
 
-sudo chmod 644 "$CRON_FILE"
+sudo chmod 600 "$CRON_FILE"
 chmod +x "${ROOT}/deploy/prune-disk.sh" "${ROOT}/deploy/monitor-studio.sh" "${ROOT}/deploy/backup-studio-data.sh"
 echo "Cron jobs installed at $CRON_FILE"
 echo "Reminder job runs at 12:00 UTC (= 15:00 Nicosia in summer, 14:00 in winter). Edit the file to change times."

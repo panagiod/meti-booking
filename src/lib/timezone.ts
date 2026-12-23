@@ -113,10 +113,24 @@ export function localToUTCDate(
   return new Date(utcGuess);
 }
 
+function isRealCalendarDate(year: number, month: number, day: number): boolean {
+  if (month < 1 || month > 12 || day < 1 || day > 31) return false;
+  const probe = new Date(Date.UTC(year, month - 1, day));
+  return (
+    probe.getUTCFullYear() === year &&
+    probe.getUTCMonth() === month - 1 &&
+    probe.getUTCDate() === day
+  );
+}
+
 export function parseStudioDateOnly(dateStr: string): { year: number; month: number; day: number } | null {
   const match = dateStr.match(/^(\d{4})-(\d{2})-(\d{2})$/);
   if (!match) return null;
-  return { year: Number(match[1]), month: Number(match[2]), day: Number(match[3]) };
+  const year = Number(match[1]);
+  const month = Number(match[2]);
+  const day = Number(match[3]);
+  if (!isRealCalendarDate(year, month, day)) return null;
+  return { year, month, day };
 }
 
 /** Start/end of a calendar day in studio timezone, as UTC instants. */
@@ -226,15 +240,17 @@ export function weekBoundsIso(weekStartDateStr = studioWeekStartDateStr()) {
 
 /** Parse YYYY-MM-DDTHH:mm (optional seconds) as studio-local wall time. */
 export function parseLocalISO(iso: string): Date | null {
-  const match = iso.match(/^(\d{4})-(\d{2})-(\d{2})T(\d{2}):(\d{2})/);
+  const match = iso.match(/^(\d{4})-(\d{2})-(\d{2})T(\d{2}):(\d{2})(?::(\d{2}))?$/);
   if (!match) return null;
-  return localToUTCDate(
-    Number(match[1]),
-    Number(match[2]),
-    Number(match[3]),
-    Number(match[4]),
-    Number(match[5])
-  );
+  const year = Number(match[1]);
+  const month = Number(match[2]);
+  const day = Number(match[3]);
+  const hour = Number(match[4]);
+  const minute = Number(match[5]);
+  const second = match[6] == null ? 0 : Number(match[6]);
+  if (!isRealCalendarDate(year, month, day)) return null;
+  if (hour > 23 || minute > 59 || second > 59) return null;
+  return localToUTCDate(year, month, day, hour, minute);
 }
 
 /** Parse YYYY-MM-DD date input as studio-local start or end of day. */

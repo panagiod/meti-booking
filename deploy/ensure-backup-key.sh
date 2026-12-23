@@ -18,6 +18,10 @@ source "$ENV_FILE"
 set +a
 
 if [[ -z "${BACKUP_ENCRYPTION_KEY:-}" ]]; then
+  if [[ "${REQUIRE_EXISTING_BACKUP_KEY:-}" == "1" ]]; then
+    echo "ERROR: BACKUP_ENCRYPTION_KEY is missing" >&2
+    exit 1
+  fi
   BACKUP_ENCRYPTION_KEY="$(openssl rand -base64 32)"
   printf '\nBACKUP_ENCRYPTION_KEY=%s\n' "$BACKUP_ENCRYPTION_KEY" >>"$ENV_FILE"
   chmod 600 "$ENV_FILE"

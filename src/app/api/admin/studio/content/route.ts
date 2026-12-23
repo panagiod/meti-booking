@@ -39,6 +39,9 @@ export async function PUT(request: NextRequest) {
     }
 
     const body = await request.json();
+    if (!body || typeof body !== "object" || body.content == null || typeof body.content !== "object") {
+      return NextResponse.json({ error: "Website content is required" }, { status: 400 });
+    }
     const content = normalizeStudioContent(body.content);
     const saved = await saveStudioContent(content);
 

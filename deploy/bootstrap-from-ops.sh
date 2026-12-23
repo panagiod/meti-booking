@@ -15,6 +15,11 @@ cd "$ROOT"
 DAY="${1:-latest}"
 OPS_REPO="${OPS_REPO:-panagiod/meti-studio-ops}"
 
+if [[ ! "$DAY" =~ ^(latest|[0-9]{4}-[0-9]{2}-[0-9]{2})$ ]]; then
+  echo "ERROR: backup day must be latest or YYYY-MM-DD" >&2
+  exit 1
+fi
+
 if [[ "${CONFIRM:-}" != "REBUILD" ]]; then
   echo "Refusing to rebuild. Re-run with CONFIRM=REBUILD" >&2
   exit 1

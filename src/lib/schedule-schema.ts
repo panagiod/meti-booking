@@ -1,14 +1,17 @@
 import { z } from "zod";
 
+const hhmm = z.string().regex(/^([01]\d|2[0-3]):[0-5]\d$/, "Use HH:mm");
+const optionalHhmm = z.union([hhmm, z.literal(""), z.null()]).optional();
+
 export const schedulePayloadSchema = z.object({
   schedules: z.array(
     z.object({
       dayOfWeek: z.number().min(0).max(6),
       isActive: z.boolean(),
-      startTime: z.string(),
-      endTime: z.string(),
-      lunchStart: z.string().optional().nullable(),
-      lunchEnd: z.string().optional().nullable(),
+      startTime: hhmm,
+      endTime: hhmm,
+      lunchStart: optionalHhmm,
+      lunchEnd: optionalHhmm,
       gapMinutes: z.coerce.number().min(0).max(120).default(15),
     })
   ),

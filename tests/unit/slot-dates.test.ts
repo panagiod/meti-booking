@@ -1,5 +1,10 @@
 import { describe, it, expect } from "vitest";
-import { chunkDates, MAX_SLOT_BATCH_DATES, parseSlotDates } from "@/lib/slot-dates";
+import {
+  chunkDates,
+  isStudioDateInBookingWindow,
+  MAX_SLOT_BATCH_DATES,
+  parseSlotDates,
+} from "@/lib/slot-dates";
 import { MAX_BOOKING_WEEKS_AHEAD } from "@/lib/booking-config";
 
 describe("parseSlotDates", () => {
@@ -17,11 +22,22 @@ describe("parseSlotDates", () => {
 
   it("filters invalid date strings", () => {
     expect(parseSlotDates("2026-9-1,not-a-date,2026-09-02")).toEqual(["2026-09-02"]);
+    expect(parseSlotDates("2026-02-31,2026-09-02")).toEqual(["2026-09-02"]);
   });
 
   it("returns empty array for null or empty input", () => {
     expect(parseSlotDates(null)).toEqual([]);
     expect(parseSlotDates("")).toEqual([]);
+  });
+});
+
+describe("booking window", () => {
+  it("keeps today and the last day of an 8-week window, and rejects dates outside it", () => {
+    const now = new Date("2026-12-22T10:00:00.000Z");
+    expect(isStudioDateInBookingWindow("2026-12-22", 8, now)).toBe(true);
+    expect(isStudioDateInBookingWindow("2027-02-15", 8, now)).toBe(true);
+    expect(isStudioDateInBookingWindow("2027-02-16", 8, now)).toBe(false);
+    expect(isStudioDateInBookingWindow("2026-12-21", 8, now)).toBe(false);
   });
 });
 

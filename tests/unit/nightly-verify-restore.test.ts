@@ -18,4 +18,11 @@ describe("nightly verify restore", () => {
     expect(verify).toContain("METI_RESTORE_VERIFY");
     expect(verify).not.toContain("METI_RESTORE ");
   });
+
+  it("validates restore and rebuild backup days before SSH", () => {
+    const restore = readFileSync(join(ROOT, ".github/workflows/restore-production.yml"), "utf8");
+    const rebuild = readFileSync(join(ROOT, ".github/workflows/rebuild-production.yml"), "utf8");
+    expect(restore).toContain("backup_day must be latest or YYYY-MM-DD");
+    expect(rebuild).toContain("backup_day must be latest or YYYY-MM-DD");
+  });
 });

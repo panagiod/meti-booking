@@ -1,5 +1,6 @@
 import { randomUUID } from "crypto";
 import {
+  bookingMinStartTime,
   DEFAULT_BOOKING_LEAD_HOURS,
   DEFAULT_CANCEL_HOURS,
   DEFAULT_SLOT_CAPACITY,
@@ -14,7 +15,7 @@ import {
   studioLocalMinutesFromUtc,
   utcToStudioLocal,
 } from "@/lib/timezone";
-import { isValidSlotDate } from "@/lib/slot-dates";
+import { isStudioDateInBookingWindow, isValidSlotDate } from "@/lib/slot-dates";
 import { REFORMER_SERVICE_NAME, siteConfig } from "@/lib/site-config";
 import {
   STUDIO_SESSION_DURATION_MIN,
@@ -96,8 +97,7 @@ export function getDemoStudioResponse() {
 export function getDemoSlotsForDates(dates: string[]): Record<string, TimeSlot[]> {
   const validDates = dates.filter((d) => isValidSlotDate(d));
   const leadHours = resolveBookingLeadHours(DEFAULT_BOOKING_LEAD_HOURS);
-  const minStartTime =
-    leadHours > 0 ? new Date(Date.now() + leadHours * 60 * 60 * 1000) : undefined;
+  const minStartTime = bookingMinStartTime(leadHours);
 
   const result: Record<string, TimeSlot[]> = {};
 
@@ -105,7 +105,7 @@ export function getDemoSlotsForDates(dates: string[]): Record<string, TimeSlot[]
     const dayOfWeek = getDayOfWeekForStudioDate(date);
     const daySchedule = demoScheduleRows().find((row) => row.dayOfWeek === dayOfWeek);
 
-    if (!daySchedule) {
+    if (!daySchedule || !isStudioDateInBookingWindow(date, DEFAULT_BOOKING_WEEKS_AHEAD)) {
       result[date] = [];
       continue;
     }
@@ -139,6 +139,9 @@ function dateStrFromUtc(utc: Date): string {
 
 export function validateDemoBookableSlot(scheduledAt: Date): void {
   const dateStr = dateStrFromUtc(scheduledAt);
+  if (!isStudioDateInBookingWindow(dateStr, DEFAULT_BOOKING_WEEKS_AHEAD)) {
+    throw new SlotBookingError("This date is outside the booking window", "SLOT_UNAVAILABLE");
+  }
   const dayOfWeek = getDayOfWeekForStudioDate(dateStr);
   const daySchedule = demoScheduleRows().find((row) => row.dayOfWeek === dayOfWeek);
 
@@ -147,8 +150,7 @@ export function validateDemoBookableSlot(scheduledAt: Date): void {
   }
 
   const leadHours = resolveBookingLeadHours(DEFAULT_BOOKING_LEAD_HOURS);
-  const minStartTime =
-    leadHours > 0 ? new Date(Date.now() + leadHours * 60 * 60 * 1000) : undefined;
+  const minStartTime = bookingMinStartTime(leadHours);
 
   const slots = generateAvailableSlots(
     {

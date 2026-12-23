@@ -1,9 +1,14 @@
 import { prisma } from "@/lib/prisma";
 import { generateAvailableSlots, isStudioDateBlocked, type TimeSlot } from "@/lib/slots";
 import { getDayOfWeekForStudioDate, studioDayBoundsUTC } from "@/lib/timezone";
-import { resolveBookingLeadHours, resolveSlotCapacity } from "@/lib/booking-config";
+import {
+  bookingMinStartTime,
+  resolveBookingLeadHours,
+  resolveBookingWeeksAhead,
+  resolveSlotCapacity,
+} from "@/lib/booking-config";
 
-import { isValidSlotDate } from "@/lib/slot-dates";
+import { isStudioDateInBookingWindow, isValidSlotDate } from "@/lib/slot-dates";
 
 type AppointmentSlot = { scheduledAt: Date; durationMin: number };
 type BlockedSlot = { startDate: Date; endDate: Date; isAllDay: boolean };
@@ -32,26 +37,39 @@ export async function getSlotsForDates(
 ): Promise<Record<string, TimeSlot[]>> {
   if (dates.length === 0) return {};
 
-  const validDates = dates.filter((d) => isValidSlotDate(d));
-  if (validDates.length === 0) return {};
+  const requestedDates = dates.filter((d) => isValidSlotDate(d));
+  if (requestedDates.length === 0) return {};
 
   const service = await prisma.instructorService.findUnique({
     where: { id: serviceId },
   });
 
-  if (!service) {
+  if (!service?.isActive || service.instructorId !== instructorId) {
     throw new Error("SERVICE_NOT_FOUND");
   }
 
   const instructorProfile = await prisma.instructorProfile.findUnique({
     where: { id: instructorId },
-    select: { bookingLeadHours: true, slotCapacity: true },
+    select: { isActive: true, bookingLeadHours: true, slotCapacity: true, bookingWeeksAhead: true },
   });
 
-  const leadHours = resolveBookingLeadHours(instructorProfile?.bookingLeadHours);
-  const slotCapacity = resolveSlotCapacity(instructorProfile?.slotCapacity);
-  const minStartTime =
-    leadHours > 0 ? new Date(Date.now() + leadHours * 60 * 60 * 1000) : undefined;
+  if (!instructorProfile?.isActive) {
+    return Object.fromEntries(requestedDates.map((date) => [date, []]));
+  }
+
+  const weeksAhead = resolveBookingWeeksAhead(instructorProfile.bookingWeeksAhead);
+  const validDates = requestedDates.filter((date) => isStudioDateInBookingWindow(date, weeksAhead));
+  const outOfWindow = requestedDates.filter((date) => !validDates.includes(date));
+
+  const leadHours = resolveBookingLeadHours(instructorProfile.bookingLeadHours);
+  const slotCapacity = resolveSlotCapacity(instructorProfile.slotCapacity);
+  const minStartTime = bookingMinStartTime(leadHours);
+
+  const result: Record<string, TimeSlot[]> = {};
+  for (const date of outOfWindow) {
+    result[date] = [];
+  }
+  if (validDates.length === 0) return result;
 
   const dayOfWeeks = [...new Set(validDates.map((d) => getDayOfWeekForStudioDate(d)))];
   const schedules = await prisma.instructorSchedule.findMany({
@@ -105,8 +123,6 @@ export async function getSlotsForDates(
     start: apt.scheduledAt,
     end: new Date(apt.scheduledAt.getTime() + apt.durationMin * 60 * 1000),
   }));
-
-  const result: Record<string, TimeSlot[]> = {};
 
   for (const date of validDates) {
     const dayOfWeek = getDayOfWeekForStudioDate(date);

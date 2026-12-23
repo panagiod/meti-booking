@@ -57,4 +57,6 @@ next-env.d.ts
 
 # SQLite (local demo / e2e)
 *.db
+*.db-wal
+*.db-shm
 /data/

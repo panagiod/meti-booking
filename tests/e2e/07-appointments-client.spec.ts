@@ -71,6 +71,11 @@ test.describe("07 · Client appointments", () => {
 
     const ok = await withSession(api, client.sessionToken).get(`/api/appointments/${apt.id}`);
     expect(ok.status()).toBe(200);
+    const payload = await ok.json();
+    expect(payload.appointment.service.name).toBeTruthy();
+    expect(payload.appointment.client.email).toBeUndefined();
+    expect(payload.appointment.instructor.mpAccessToken).toBeUndefined();
+    expect(payload.appointment.instructor.user.email).toBeUndefined();
 
     const advisorOk = await withSession(api, fixture.sessionToken).get(`/api/appointments/${apt.id}`);
     expect(advisorOk.status()).toBe(200);

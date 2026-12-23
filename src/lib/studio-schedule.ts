@@ -85,6 +85,14 @@ export type ScheduleInput = {
 };
 
 export function validateStudioSchedule(schedules: ScheduleInput[]): string | null {
+  const seenDays = new Set<number>();
+  for (const day of schedules) {
+    if (seenDays.has(day.dayOfWeek)) {
+      return "Each weekday can appear only once.";
+    }
+    seenDays.add(day.dayOfWeek);
+  }
+
   const active = schedules.filter((s) => s.isActive);
 
   if (active.length === 0) {

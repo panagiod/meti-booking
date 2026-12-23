@@ -171,4 +171,23 @@ describe("getAvailableDates", () => {
     const dates = getAvailableDates([baseSchedule], 45, 10, [], 0, 3);
     expect(dates).toHaveLength(70);
   });
+
+  it("hides slots that have already started when lead time is 0", () => {
+    const dates = getAvailableDates(
+      [{ ...baseSchedule, dayOfWeek: new Date().getDay() }],
+      60,
+      1,
+      [],
+      0,
+      1
+    );
+    const today = dates[0];
+    const started = today.slots.filter((slot) => {
+      const [hours, minutes] = slot.time.split(":").map(Number);
+      const start = new Date(today.date);
+      start.setHours(hours, minutes, 0, 0);
+      return start.getTime() < Date.now();
+    });
+    expect(started.every((slot) => !slot.available)).toBe(true);
+  });
 });

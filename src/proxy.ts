@@ -2,6 +2,9 @@ import { NextResponse } from "next/server";
 import type { NextRequest } from "next/server";
 import { isPublicPath } from "@/lib/public-routes";
 
+const STATIC_FILE_RE =
+  /\.(?:svg|png|jpg|jpeg|gif|webp|ico|css|js|map|woff2?|ttf|txt|xml|json|webmanifest)$/i;
+
 function isStaticAsset(pathname: string): boolean {
   return (
     pathname.startsWith("/_next") ||
@@ -12,7 +15,7 @@ function isStaticAsset(pathname: string): boolean {
     pathname.startsWith("/logo") ||
     pathname.startsWith("/images") ||
     pathname.startsWith("/uploads") ||
-    pathname.includes(".")
+    STATIC_FILE_RE.test(pathname)
   );
 }
 

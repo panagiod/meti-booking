@@ -6,10 +6,15 @@ import { getStudioContent, saveStudioContent } from "@/lib/studio-content-server
 import { requireBlobStorageInProduction } from "@/lib/blob-storage";
 import { put, del } from "@vercel/blob";
 import { v4 as uuidv4 } from "uuid";
+import {
+  detectImageType,
+  extensionForImageType,
+  isAllowedImageType,
+  isOwnedBlobUrl,
+} from "@/lib/image-upload";
 
 export const dynamic = "force-dynamic";
 
-const ALLOWED_TYPES = ["image/jpeg", "image/png", "image/webp"];
 const MAX_BYTES = 5 * 1024 * 1024;
 
 export async function POST(request: NextRequest) {
@@ -44,7 +49,7 @@ export async function POST(request: NextRequest) {
       return NextResponse.json({ error: "Invalid imageKey" }, { status: 400 });
     }
 
-    if (!ALLOWED_TYPES.includes(file.type)) {
+    if (!isAllowedImageType(file.type)) {
       return NextResponse.json(
         { error: "Invalid file type. Allowed: JPEG, PNG, WebP" },
         { status: 400 }
@@ -55,20 +60,31 @@ export async function POST(request: NextRequest) {
       return NextResponse.json({ error: "File must be smaller than 5MB" }, { status: 400 });
     }
 
-    const extension = file.name.split(".").pop()?.toLowerCase() || "jpg";
-    const fileName = `${imageKey}-${uuidv4()}.${extension}`;
     const buffer = Buffer.from(await file.arrayBuffer());
+    const detectedType = detectImageType(buffer);
+    if (!detectedType || detectedType !== file.type) {
+      return NextResponse.json(
+        { error: "Invalid file type. Allowed: JPEG, PNG, WebP" },
+        { status: 400 }
+      );
+    }
+
+    const extension = extensionForImageType(detectedType);
+    const fileName = `${imageKey}-${uuidv4()}.${extension}`;
 
     let url: string;
+    const content = await getStudioContent();
+    const imageField = imageKey === "hero" ? "heroImage" : "reformerImage";
+    const currentUrl = content[imageField];
 
     if (process.env.BLOB_READ_WRITE_TOKEN) {
       const blob = await put(`uploads/studio/${fileName}`, buffer, {
         access: "public",
-        contentType: file.type,
+        contentType: detectedType,
       });
       url = blob.url;
 
-      if (oldUrl && oldUrl.startsWith("http")) {
+      if (oldUrl && oldUrl === currentUrl && isOwnedBlobUrl(oldUrl, "uploads/studio")) {
         try {
           await del(oldUrl);
         } catch (deleteError) {
@@ -81,9 +97,6 @@ export async function POST(request: NextRequest) {
       await writeFile(join(uploadDir, fileName), buffer);
       url = `/uploads/studio/${fileName}`;
     }
-
-    const content = await getStudioContent();
-    const imageField = imageKey === "hero" ? "heroImage" : "reformerImage";
     const saved = await saveStudioContent({
       ...content,
       [imageField]: url,

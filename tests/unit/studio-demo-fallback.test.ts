@@ -1,4 +1,5 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
+import { addStudioDays, getDayOfWeekForStudioDate, studioDateStrFromUtc } from "@/lib/timezone";
 import {
   DEMO_REFORMER_SERVICE_ID,
   DEMO_STUDIO_INSTRUCTOR_ID,
@@ -6,6 +7,17 @@ import {
   getDemoStudioResponse,
   isDemoBookingMode,
 } from "@/lib/studio-demo-fallback";
+
+function upcomingDemoDates(): [string, string] {
+  let cursor = addStudioDays(studioDateStrFromUtc(new Date()), 7);
+  const found: string[] = [];
+  while (found.length < 2) {
+    const dow = getDayOfWeekForStudioDate(cursor);
+    if (dow === 2 || dow === 4) found.push(cursor);
+    cursor = addStudioDays(cursor, 1);
+  }
+  return [found[0], found[1]];
+}
 
 describe("studio-demo-fallback", () => {
   afterEach(() => {
@@ -30,8 +42,9 @@ describe("studio-demo-fallback", () => {
     vi.stubEnv("STUDIO_TIMEZONE", "Asia/Nicosia");
     vi.stubEnv("BOOKING_DEMO_FALLBACK", "1");
 
-    const slots = getDemoSlotsForDates(["2099-06-02", "2099-06-04"]);
-    expect(slots["2099-06-02"]?.length).toBeGreaterThan(0);
-    expect(slots["2099-06-04"]?.length).toBeGreaterThan(0);
+    const [tuesday, thursday] = upcomingDemoDates();
+    const slots = getDemoSlotsForDates([tuesday, thursday]);
+    expect(slots[tuesday]?.length).toBeGreaterThan(0);
+    expect(slots[thursday]?.length).toBeGreaterThan(0);
   });
 });
