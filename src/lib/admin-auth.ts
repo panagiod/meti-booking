@@ -1,11 +1,9 @@
-import { auth } from "@/lib/auth";
-import { headers } from "next/headers";
+import { getServerSession } from "@/lib/server-session";
 import { ensureStudioOwnerAdmin } from "@/lib/admin-promote";
 import { isStudioAdminEmail } from "@/lib/studio-admins";
 
 export async function requireAdminSession() {
-  const headersList = await headers();
-  const session = await auth.api.getSession({ headers: headersList });
+  const session = await getServerSession();
 
   if (!session) {
     return { error: "Unauthorized" as const, status: 401 as const };

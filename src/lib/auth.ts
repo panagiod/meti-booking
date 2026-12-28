@@ -1,4 +1,5 @@
 import { betterAuth } from "better-auth";
+import { nextCookies } from "better-auth/next-js";
 import { prismaAdapter } from "better-auth/adapters/prisma";
 import { prisma } from "@/lib/prisma";
 import { getAuthBaseURL, getTrustedAuthOrigins } from "@/lib/auth-config";
@@ -73,7 +74,7 @@ export const auth = betterAuth({
       },
     },
   },
-  plugins: [],
+  plugins: [nextCookies()],
 });
 
 export type Session = typeof auth.$Infer.Session;

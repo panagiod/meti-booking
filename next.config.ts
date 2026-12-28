@@ -5,6 +5,9 @@ const nextConfig: NextConfig = {
   distDir: process.env.NEXT_DIST_DIR || ".next",
   output: "standalone",
   poweredByHeader: false,
+  // Keep a single better-auth instance so Server Component session lookup
+  // shares AsyncLocalStorage with the auth route handler.
+  serverExternalPackages: ["better-auth"],
   images: {
     // Standalone/tunnel deploys often miss the image optimizer bundle — load directly.
     unoptimized: true,
