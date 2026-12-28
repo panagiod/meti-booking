@@ -1,9 +1,7 @@
-import { auth } from "@/lib/auth";
-import { headers } from "next/headers";
+import { getServerSession } from "@/lib/server-session";
 
 export async function getSession() {
-  const headersList = await headers();
-  return auth.api.getSession({ headers: headersList });
+  return getServerSession();
 }
 
 export async function requireSession() {
