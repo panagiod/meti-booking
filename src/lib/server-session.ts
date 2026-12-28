@@ -1,7 +1,14 @@
-import { headers } from "next/headers";
+import { cookies, headers } from "next/headers";
 import { auth, type Session } from "@/lib/auth";
+import { getAuthBaseURL } from "@/lib/auth-config";
 import { prisma } from "@/lib/prisma";
-import { readVerifiedSessionToken } from "@/lib/session-cookie";
+import {
+  cookieHeaderFromStore,
+  readSessionCookieFromStore,
+  readSessionCookieValue,
+  readVerifiedSessionToken,
+  readVerifiedSessionTokenFromStore,
+} from "@/lib/session-cookie";
 
 type HeaderReader = {
   forEach(callback: (value: string, key: string) => void): void;
@@ -17,9 +24,33 @@ export function toPlainHeaders(source: HeaderReader): Headers {
   return copy;
 }
 
+async function readIncomingCookies(): Promise<{
+  cookieHeader: string | null;
+  getCookie: (name: string) => string | undefined;
+}> {
+  const headerStore = await headers();
+  const cookieStore = await cookies();
+  const getCookie = (name: string) => cookieStore.get(name)?.value;
+  const fromHeader = headerStore.get("cookie");
+  if (fromHeader) {
+    return { cookieHeader: fromHeader, getCookie };
+  }
+  const serialized = cookieHeaderFromStore(cookieStore.getAll());
+  return { cookieHeader: serialized || null, getCookie };
+}
+
+function requestHasSessionCookie(
+  cookieHeader: string | null,
+  getCookie: (name: string) => string | undefined
+): boolean {
+  return Boolean(
+    readSessionCookieFromStore(getCookie) || readSessionCookieValue(cookieHeader)
+  );
+}
+
 async function sessionFromAuthHandler(requestHeaders: Headers): Promise<Session | null> {
   const response = await auth.handler(
-    new Request("http://auth.local/api/auth/get-session", {
+    new Request(`${getAuthBaseURL()}/api/auth/get-session`, {
       method: "GET",
       headers: requestHeaders,
     })
@@ -29,11 +60,7 @@ async function sessionFromAuthHandler(requestHeaders: Headers): Promise<Session 
   return data;
 }
 
-async function sessionFromSignedCookie(cookieHeader: string | null): Promise<Session | null> {
-  const token = readVerifiedSessionToken(
-    cookieHeader,
-    process.env.BETTER_AUTH_SECRET
-  );
+async function sessionFromVerifiedToken(token: string | null): Promise<Session | null> {
   if (!token) return null;
 
   const row = await prisma.session.findUnique({
@@ -66,34 +93,54 @@ async function sessionFromSignedCookie(cookieHeader: string | null): Promise<Ses
   } as Session;
 }
 
+async function sessionFromSignedCookie(
+  cookieHeader: string | null,
+  getCookie: (name: string) => string | undefined
+): Promise<Session | null> {
+  const secret = process.env.BETTER_AUTH_SECRET;
+  const token =
+    readVerifiedSessionTokenFromStore(getCookie, secret) ||
+    readVerifiedSessionToken(cookieHeader, secret);
+  return sessionFromVerifiedToken(token);
+}
+
 /**
  * Session lookup for Server Components and other `headers()` callers.
  *
- * On production, a correctly signed session cookie makes `auth.api.getSession`
- * throw `Failed to get session` inside Server Components (`/admin`, `/advisor`).
- * The same cookie succeeds on `/api/auth/get-session`. Invalid cookies still
- * return null. Fall back to the auth handler, then a verified Prisma lookup.
+ * Production `auth.api.getSession` works in Route Handlers (`/api/admin/*`)
+ * but returns no session inside Server Components (`/admin`, `/advisor`).
+ * The browser session cookie is still valid, so `/login` sends studio admins
+ * back to `/admin` and the page refreshes in a loop. Fall back to the auth
+ * handler, then a verified Prisma lookup from `cookies()`.
  */
 export async function getServerSession(): Promise<Session | null> {
   const requestHeaders = toPlainHeaders(await headers());
+  const { cookieHeader, getCookie } = await readIncomingCookies();
+  if (cookieHeader && !requestHeaders.get("cookie")) {
+    requestHeaders.set("cookie", cookieHeader);
+  }
+  const hasSessionCookie = requestHasSessionCookie(cookieHeader, getCookie);
 
   try {
-    return await auth.api.getSession({
+    const session = await auth.api.getSession({
       headers: requestHeaders,
       query: { disableRefresh: true },
     });
+    if (session) return session;
+    if (!hasSessionCookie) return null;
   } catch (error) {
     console.error("Server session lookup failed; trying auth handler.", error);
   }
 
   try {
-    return await sessionFromAuthHandler(requestHeaders);
+    const session = await sessionFromAuthHandler(requestHeaders);
+    if (session) return session;
   } catch (error) {
     console.error("Auth handler session lookup failed; trying signed cookie.", error);
   }
 
   try {
-    return await sessionFromSignedCookie(requestHeaders.get("cookie"));
+    return await sessionFromSignedCookie(cookieHeader, getCookie);
   } catch (error) {
     console.error("Signed-cookie session lookup failed.", error);
     return null;
