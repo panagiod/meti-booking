@@ -81,6 +81,29 @@ echo "==> Caddy + systemd..."
 cp "${ROOT}/deploy/meti-booking.service" /etc/systemd/system/meti-booking.service
 systemctl daemon-reload
 systemctl enable meti-booking caddy
+
+# A build with two SQLite engines could leave the running app writing to a
+# deleted -wal file. A plain restart would drop those bookings.
+APP_PID="$(systemctl show -p MainPID --value meti-booking 2>/dev/null || echo 0)"
+DB_FILE="${DATABASE_URL#file:}"
+DB_FILE="${DB_FILE%%\?*}"
+if [[ "${APP_PID:-0}" -gt 0 && -f "$DB_FILE" ]]; then
+  RESCUE_DIR="${DATA_DIR}/rescue-$(date -u +%Y%m%d-%H%M%S)"
+  rescue=0
+  python3 "${ROOT}/deploy/rescue-live-db.py" --pid "$APP_PID" --db "$DB_FILE" --out "$RESCUE_DIR" || rescue=$?
+  if [[ "$rescue" -eq 0 ]]; then
+    kill -KILL "$APP_PID"
+    systemctl stop meti-booking
+    cp "${RESCUE_DIR}/recovered.db" "${DB_FILE}.rescued"
+    mv "${DB_FILE}.rescued" "$DB_FILE"
+    rm -f "${DB_FILE}-wal" "${DB_FILE}-shm"
+    echo "  recovered live writes; previous files kept in ${RESCUE_DIR}"
+  elif [[ "$rescue" -ne 3 ]]; then
+    echo "ERROR: app not restarted, because that would lose its unsaved writes."
+    echo "Do not restart meti-booking or reboot. Copies: ${RESCUE_DIR}"
+    exit 1
+  fi
+fi
 systemctl restart meti-booking
 systemctl reload caddy 2>/dev/null || systemctl restart caddy
 

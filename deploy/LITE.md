@@ -47,6 +47,10 @@ git pull
 
 Env-only change: `sudo systemctl restart meti-booking`.
 
+Before it restarts the app, `deploy-lite.sh` runs `deploy/rescue-live-db.py`. If the running app is writing to a deleted SQLite `-wal` file, the script recovers those writes and keeps the old files in `<data dir>/rescue-<time>/`. If it cannot recover them safely, the deploy stops with the app still running. Do not restart the app or reboot at that point, because that loses the writes.
+
+`rescue-*` folders hold customer data. Delete them once the bookings are checked.
+
 ## Backup and restore
 
 Nightly encrypted backup runs at 02:00 UTC. Restore replaces the live database. Use GitHub Actions, not an ad-hoc copy. See [OPS.md](./OPS.md).
