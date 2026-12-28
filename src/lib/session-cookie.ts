@@ -42,6 +42,23 @@ export function readSessionCookieValue(
   return null;
 }
 
+/** Read the session cookie from Next.js `cookies()` entries. */
+export function readSessionCookieFromStore(
+  getCookie: (name: string) => string | undefined
+): string | null {
+  for (const name of SESSION_COOKIE_NAMES) {
+    const value = getCookie(name);
+    if (value) return value;
+  }
+  return null;
+}
+
+export function cookieHeaderFromStore(
+  cookies: Array<{ name: string; value: string }>
+): string {
+  return cookies.map((cookie) => `${cookie.name}=${cookie.value}`).join("; ");
+}
+
 /**
  * Verify a better-auth signed cookie (`token.signature`) and return the raw token.
  * Signature is HMAC-SHA256, standard base64, 44 characters ending in `=`.
@@ -52,11 +69,20 @@ export function verifySignedSessionCookie(
 ): string | null {
   if (!cookieValue || !secret) return null;
 
-  const signatureStart = cookieValue.lastIndexOf(".");
-  if (signatureStart < 1) return null;
+  let normalized = cookieValue;
+  if (normalized.includes("%")) {
+    try {
+      normalized = decodeURIComponent(normalized);
+    } catch {
+      // Keep the raw value when it is not URI-encoded.
+    }
+  }
 
-  const token = cookieValue.slice(0, signatureStart);
-  const signature = cookieValue.slice(signatureStart + 1);
+  const decodedSignatureStart = normalized.lastIndexOf(".");
+  if (decodedSignatureStart < 1) return null;
+
+  const token = normalized.slice(0, decodedSignatureStart);
+  const signature = normalized.slice(decodedSignatureStart + 1);
   if (signature.length !== 44 || !signature.endsWith("=")) return null;
 
   let actual: Buffer;
@@ -77,4 +103,11 @@ export function readVerifiedSessionToken(
   secret: string | null | undefined
 ): string | null {
   return verifySignedSessionCookie(readSessionCookieValue(cookieHeader), secret);
+}
+
+export function readVerifiedSessionTokenFromStore(
+  getCookie: (name: string) => string | undefined,
+  secret: string | null | undefined
+): string | null {
+  return verifySignedSessionCookie(readSessionCookieFromStore(getCookie), secret);
 }

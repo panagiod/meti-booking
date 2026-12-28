@@ -1,9 +1,12 @@
 import { createHmac } from "node:crypto";
 import { describe, expect, it } from "vitest";
 import {
+  cookieHeaderFromStore,
   parseCookieHeader,
+  readSessionCookieFromStore,
   readSessionCookieValue,
   readVerifiedSessionToken,
+  readVerifiedSessionTokenFromStore,
   verifySignedSessionCookie,
 } from "@/lib/session-cookie";
 
@@ -45,5 +48,33 @@ describe("session cookie helpers", () => {
     expect(verifySignedSessionCookie("only-token", SECRET)).toBeNull();
     expect(verifySignedSessionCookie("token.short", SECRET)).toBeNull();
     expect(readVerifiedSessionToken(null, SECRET)).toBeNull();
+  });
+
+  it("accepts a URI-encoded signed cookie from the cookie store", () => {
+    const token = "session-token-value-32chars!!";
+    const signed = sign(token);
+    const encoded = encodeURIComponent(signed);
+    expect(verifySignedSessionCookie(encoded, SECRET)).toBe(token);
+    expect(
+      readVerifiedSessionTokenFromStore(
+        (name) =>
+          name === "__Secure-better-auth.session_token" ? encoded : undefined,
+        SECRET
+      )
+    ).toBe(token);
+  });
+
+  it("reads the HTTPS cookie from a cookie store before the local cookie", () => {
+    const store: Record<string, string> = {
+      "better-auth.session_token": "local",
+      "__Secure-better-auth.session_token": "secure",
+    };
+    expect(readSessionCookieFromStore((name) => store[name])).toBe("secure");
+    expect(
+      cookieHeaderFromStore([
+        { name: "meti-lang", value: "el" },
+        { name: "__Secure-better-auth.session_token", value: "abc" },
+      ])
+    ).toBe("meti-lang=el; __Secure-better-auth.session_token=abc");
   });
 });
